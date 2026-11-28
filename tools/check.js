@@ -129,7 +129,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
       if (!NOPHP) await FINAL.selfTest(out);
       if (typeof PAPER !== 'undefined') await PAPER.selfTest(out);
       if (typeof PAPER !== 'undefined') await PAPER.finalSelfTest(out, NOPHP);
-      if (typeof DRILLS !== 'undefined') await DRILLS.selfTest(out);
+      if (typeof DRILLS !== 'undefined') await DRILLS.selfTest(out, NOPHP);
       return out;
     }, NOPHP);
     r.forEach(fail);

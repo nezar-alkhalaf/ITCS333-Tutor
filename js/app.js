@@ -554,7 +554,7 @@ $user = $stmt->fetch();
   /* ----- Practice ----- */
   const PTABS = [['practice', 'ptQuiz'], ['practice-short', 'ptShort'], ['practice-puzzles', 'ptPuz'], ['practice-exam', 'ptRand'], ['practice-challenges', 'ptChal'], ['paper', 'ptPaper'], ['drills', 'ptDrills'], ['practice-playground', 'ptPlay']];
   /* a practice tab is offered when the current track has what it needs (it still opens by direct link) */
-  const PTAB_OK = { 'practice-short': T => SHORT.some(x => TRACKS.hasModule(T, x.m)), 'practice-puzzles': T => TRACKS.hasModule(T, PUZZLE_MODULE), 'practice-exam': T => EXAMS.some(e => e.random && TRACKS.hasExam(T, e.id)), paper: T => PAPER.QS.some(q => TRACKS.hasModule(T, q.m)), drills: T => TRACKS.hasModule(T, 'events') };
+  const PTAB_OK = { 'practice-short': T => SHORT.some(x => TRACKS.hasModule(T, x.m)), 'practice-puzzles': T => TRACKS.hasModule(T, PUZZLE_MODULE), 'practice-exam': T => EXAMS.some(e => e.random && TRACKS.hasExam(T, e.id)), paper: T => PAPER.QS.some(q => TRACKS.hasModule(T, q.m)), drills: T => DRILLS.list.some(dr => TRACKS.hasModule(T, dr.m)) };
   function practiceShell(active) {
     const T = track(), tabs = PTABS.filter(([k]) => k === active || !PTAB_OK[k] || PTAB_OK[k](T));
     app.innerHTML = `<h1>${t('practiceH')}</h1><div class="toolbar"><div class="seg" role="group" aria-label="Practice type">${tabs.map(([k, n]) => `<button type="button" aria-pressed="${k === active}" data-k="${k}">${t(n)}</button>`).join('')}</div></div><div id="pbody"></div>`;
@@ -879,7 +879,8 @@ $user = $stmt->fetch();
   }
   function viewDrills() {
     const host = practiceShell('drills'), hist = U.store.get('drills', []);
-    host.innerHTML = `<p class="muted" style="max-width:70ch">${t('drillsLead')}</p><div class="lesson-list">${DRILLS.list.map(dr => {
+    const T = track(), mine0 = DRILLS.list.filter(dr => TRACKS.hasModule(T, dr.m));
+    host.innerHTML = `<p class="muted" style="max-width:70ch">${t('drillsLead')}</p>${mine0.length ? '' : '<div class="note">' + t('trackEmpty') + '</div>'}<div class="lesson-list">${mine0.map(dr => {
       const mine = hist.filter(x => x.drill === dr.id), best = bestClean(hist, dr.id), tr = k => dr[k][I18N.isAr() ? 'ar' : 'en'];
       return `<a class="lesson-link" href="#drill-${dr.id}"><span class="t">${dr.n}. ${esc(tr('title'))}<span class="muted small" style="display:block;font-weight:400">${esc(tr('blurb'))}</span></span><span class="row" style="gap:6px"><span class="chip">${dr.min} ${t('min')}</span>${best === null ? `<span class="chip">${t('drillNone')}</span>` : `<span class="chip done">${t('drillBest')} ${clock(best)}</span>`}<span class="chip">${t('drillRuns', mine.length)}</span></span></a>`;
     }).join('')}</div>` + (hist.length ? `<h2 style="margin-top:30px">${t('attempts')}</h2><table class="history"><thead><tr><th>${t('thDate')}</th><th>${t('paperQ')}</th><th>${t('drillTime')}</th><th>${t('thTotal')}</th><th>${t('paperLost')}</th></tr></thead><tbody>${hist.slice(-10).reverse().map(x => `<tr><td>${esc(new Date(x.date).toLocaleString())}</td><td>${esc(DRILLS.byId(x.drill) ? DRILLS.byId(x.drill).title.en : x.drill)}</td><td>${clock(x.secs)}</td><td><strong>${x.got}/${x.marks}</strong>${x.clean ? ' ✓' : ''}</td><td>${x.miss.length ? x.miss.map(sk => `<span class="chip">${esc(skillName(sk))}</span>`).join(' ') : '—'}</td></tr>`).join('')}</tbody></table>` : '');

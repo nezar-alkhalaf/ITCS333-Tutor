@@ -321,7 +321,7 @@ tbody tr:hover {
     [/counter|#count/, 'counter'], [/<ul|<li>/, 'html-list'], [/warnings/, 'no-warnings']
   ];
   const phpSkill = (part, d) => { const x = d.replace(/\[\[|\]\]/g, ''), hit = PHP_SKILLS.find(([re]) => re.test(x)); return hit ? hit[1] : 'php-' + part.id; };
-  const FINAL_LABEL = { q1: 'PHP arrays and patterns', q2: 'PDO and prepared statements', q3: 'State: cookies and sessions' };
+  const FINAL_LABEL = { q1: 'PHP forms, arrays and patterns', q2: 'PDO and prepared statements', q3: 'State: cookies and sessions' };
   const FINAL_REF = {
     q1: ['**Arrays:** [[foreach ($a as $k => $v)]] · [[count]] · [[$a[0]["key"]]]', '**Text and patterns:** [[preg_match(\'/…/\', $s)]] · [[explode]] · [[implode]] · [[trim]]', '**Output:** [[echo]] · [[isset]]'],
     q2: ['**PDO:** [[new PDO($dsn, $user, $pass)]] · [[setAttribute]] · [[prepare]] · [[bindParam]] · [[execute]] · [[fetch]] · [[fetchAll]] · [[exec]] · [[query]]', '**Errors:** [[try]] · [[catch (PDOException $e)]] · [[$e->getMessage()]]', '**Form data:** [[$_POST]] · [[isset]]'],
@@ -330,12 +330,12 @@ tbody tr:hover {
   function fromFinal(part, s, nr) {
     const st = part.starter(s), given = st.php.replace(/<\?php|\?>/g, '').trim() ? [{ lang: 'php', code: st.php }] : [];
     return {
-      id: 'final-' + part.id + '-' + (s.key || ''), title: 'Q' + nr + ' · ' + FINAL_LABEL[part.id], marks: part.marks, min: Math.round(part.marks * 2.4),
-      text: part.spec(s).replace(/^\*\*[^\n]*\n+/, '').replace(/^(\d+)\. /gm, '- **$1.** '), given, ref: FINAL_REF[part.id],
+      id: 'final-' + part.id + '-' + (s.key || ''), title: 'Q' + nr + ' · ' + (part.label || FINAL_LABEL[part.id]), marks: part.marks, min: Math.round(part.marks * 2.4),
+      text: part.spec(s).replace(/^\*\*[^\n]*\n+/, '').replace(/^(\d+)\. /gm, '- **$1.** '), given, ref: part.ref || FINAL_REF[part.id],
       tabs: ['php'], starter: st, model: { php: part.model(s).php }, php: true, mode: 'php',
       labExtra: { req: part.requests(s)[0], db: part.db ? part.db(s) : undefined },
       checkFn: async values => (await FINAL.grade(part, s, values.php !== undefined ? values.php : st.php)).map(i => i.ok),
-      rubric: part.checks(s).map(c => ({ pts: c.pts, skill: phpSkill(part, c.d), d: c.d, ar: c.d }))
+      rubric: part.checks(s).map(c => ({ pts: c.pts, skill: c.skill || phpSkill(part, c.d), d: c.d, ar: c.ar || c.d, miss: c.miss, missAr: c.missAr }))
     };
   }
   /* two short answers: each key point is a row; the student writes on paper only */
