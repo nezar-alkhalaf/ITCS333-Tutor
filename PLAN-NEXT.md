@@ -26,7 +26,8 @@ Read `CLAUDE.md` first. This plan replaces the "next steps" in `PLAN-FINAL.md` (
    - **CSS:**
      - pseudo-classes on the right element (`tbody tr:nth-child(even)`, `tbody tr:hover`);
      - `#id` to target one element (specificity).
-4. **Two external reviews** found content errors, over-lenient challenge checks and a few CSS bugs.
+4. **Three external reviews** found content errors, over-lenient challenge checks and a few CSS bugs.
+   - All three agree on two gaps: **independent, no-hint practice** and **cumulative review**.
 
 ## Scope decision (ask Nezar before step C3)
 - `js/tracks.js` currently marks the final as **cumulative with PHP, PDO, state and security** (recorded 2026-11-15).
@@ -55,6 +56,8 @@ Read `CLAUDE.md` first. This plan replaces the "next steps" in `PLAN-FINAL.md` (
 - `content.js` html-structure points: "always quoted" is wrong because boolean attributes like `required` have no value.
 - `content-simpler.js` flexbox: `align-items` is top/middle/bottom only for `flex-direction: row`. For `column` it is left/center/right.
 - `content-simpler.js` js-basics: `const` means the name can't be reassigned. The contents of arrays and objects can still change (`const arr = []; arr.push(1)` is fine).
+- `content-simpler.js` html-content: `alt` is **alternative text** (shown or read when the image can't be seen), not a caption.
+- html-structure: add one line saying "end of body" is the common approach, and that `defer` is the other one, covered in the lesson `js-include-output`.
 - Then scan **all** lessons and simpler texts for over-simplifications that an examiner would mark wrong. List every change in the commit message.
 
 **A2. Lenient challenge checks.**
@@ -100,9 +103,15 @@ Read `CLAUDE.md` first. This plan replaces the "next steps" in `PLAN-FINAL.md` (
 - **Q3, JavaScript (9):**
   - (a) a function that returns a **new** array/value without changing the original (3). Rubric, 0.5 each: new array · loop · transform part 1 · transform part 2 · push · return.
   - (b) a submit handler (6). Rubric: listener on the form's submit with an event parameter 1 · `preventDefault()` 1 · `.value` + `trim()` 1 · empty check returns 1 · `createElement` + `textContent` + `appendChild` 1 · count from `children.length` 0.5 + clear the input 0.5.
+- **Results by skill:** after a paper or a mock, show which skills lost marks (for example "label for", "radio group", "nth-child", "return new array", "submit handler"). Save them to history; the Today card (Phase D) uses them.
 - **Two marking modes:**
   - **Paper mode:** self-grade with the rubric.
   - **Typed mode:** the existing line-by-line auto-marking.
+
+**B3. "Try it on paper" in every lesson.** Add this button next to each lesson's coding challenge.
+- It opens the same task in Paper Mode: blank page, no starter code, no hints, a short timer.
+- Then it reveals the model answer, and the challenge's checks become the self-grading rubric.
+- This gives the three-level path the reviewers asked for: MCQs (understand) → guided challenge (apply) → on paper (reproduce).
 
 ## Phase C: variants and pattern drills (new content every attempt)
 **C1. Q3 variants** (JS is the weakest part), at least 6:
@@ -130,6 +139,11 @@ Read `CLAUDE.md` first. This plan replaces the "next steps" in `PLAN-FINAL.md` (
 3. **Goal → CSS rule:** one sentence, write the selector + declarations.
 4. **Array/string function:** one function from the C1 list.
 5. **Cascade puzzle:** which colour wins and why, then the one rule that changes only one element.
+6. **Find and fix the bug:** a short HTML/CSS/JS snippet with 2–3 exam-style mistakes (`label id=`, a missing `preventDefault`, `return` inside the loop, a wrong selector). Write the fixed lines.
+7. **Predict the output / trace:** a short JS snippet (loops, `slice`, `push`, `textContent`, `children.length`). Write what it prints or what the page shows, step by step.
+8. **Complete the missing lines:** a handler or function with 2–3 blank lines to fill in.
+
+All drill answers must be run once to confirm them.
 
 **C3. Q1 variants:** gym, library card, course registration, event booking, job application, club signup.
 - Rotate the controls: select, radio group (2–3), checkboxes, textarea, number min/max, date, password, placeholder, required, submit label.
@@ -141,6 +155,7 @@ Read `CLAUDE.md` first. This plan replaces the "next steps" in `PLAN-FINAL.md` (
 - **A "Today" card on the home page**, filtered by the current track:
   1. Missed questions that are due: use the existing `qstats`; a wrong answer comes back after 1, 3 and 7 days, and a right answer moves it to the next interval.
   2. One **daily drill**: the weakest pattern from the drill and paper history.
+  3. **Interleaving:** 2–3 questions from older modules the student has finished, even ones answered correctly, so earlier topics aren't forgotten.
 - **A streak counter.** The card hides when nothing is due.
 - **Export/import progress** as a JSON file (Guide page and footer).
 
@@ -151,6 +166,11 @@ Read `CLAUDE.md` first. This plan replaces the "next steps" in `PLAN-FINAL.md` (
   - In `U.md`, wrap runs of Latin words inside Arabic text with `<bdi>`. Inline code is already isolated.
 - **Lessons:** make the Back/Next bar sticky.
 - **Home:** replace the long uppercase scope chip with a short normal-case line, and link "How to use" from lesson 1.
+- **Mobile editor:**
+  - On phones, add a Code / Result switch instead of stacking both.
+  - Compact toolbar; editor height that fits with the keyboard open.
+  - Touch targets of at least 40px.
+- **Dark mode check:** editor, preview, console, success and error colours, and the new Paper Mode page.
 
 ## Not now (after the final)
 - Cutting lessons from 8 steps to 5.
