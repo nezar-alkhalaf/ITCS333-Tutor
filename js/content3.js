@@ -221,7 +221,7 @@ function countdown(n) {
         { d: 'dayType("Friday") and dayType("Saturday") return "Weekend"', t: (d, w) => w.__exp.dayType('Friday') === 'Weekend' && w.__exp.dayType('Saturday') === 'Weekend' },
         { d: 'dayType("Monday") returns "Weekday"', t: (d, w) => w.__exp.dayType('Monday') === 'Weekday' },
         { d: 'Uses a while loop', t: (d, w, s) => /while\s*\(/.test(s.js) },
-        { d: 'countdown(3) returns [3, 2, 1]', t: (d, w) => JSON.stringify(w.__exp.countdown(3)) === '[3,2,1]' }
+        { d: 'countdown(3) returns [3, 2, 1] and countdown(5) returns [5, 4, 3, 2, 1]', t: (d, w) => JSON.stringify(w.__exp.countdown(3)) === '[3,2,1]' && JSON.stringify(w.__exp.countdown(5)) === '[5,4,3,2,1]' }
       ],
       solution: { js: `function dayType(day) {
   switch (day) {
@@ -437,10 +437,10 @@ console.log(obj.a);   // 1`, why: 'parse reads JSON text into an object; stringi
       exports: ['student', 'cleanName', 'gpa', 'nameLength', 'out'],
       checks: [
         { d: 'student is the parsed object', t: (d, w, s) => w.__exp.student && typeof w.__exp.student === 'object' && /JSON\.parse/.test(s.js) },
-        { d: 'cleanName is "Ali Ahmed"', t: (d, w) => w.__exp.cleanName === 'Ali Ahmed' },
-        { d: 'gpa is the number 3.75', t: (d, w) => w.__exp.gpa === 3.75 },
-        { d: 'nameLength is 9', t: (d, w) => w.__exp.nameLength === 9 },
-        { d: 'out is {"name":"Ali Ahmed","gpa":3.75}', t: (d, w) => w.__exp.out === '{"name":"Ali Ahmed","gpa":3.75}' }
+        { d: 'cleanName is "Ali Ahmed" (made with trim)', t: (d, w, s) => w.__exp.cleanName === 'Ali Ahmed' && /\.trim\s*\(/.test(s.js) },
+        { d: 'gpa is the number 3.75 (converted with parseFloat or Number)', t: (d, w, s) => w.__exp.gpa === 3.75 && /(parseFloat|Number)\s*\(/.test(s.js) },
+        { d: 'nameLength is 9 (from .length)', t: (d, w, s) => w.__exp.nameLength === 9 && /\.length\b/.test(s.js) },
+        { d: 'out is {"name":"Ali Ahmed","gpa":3.75} (made with JSON.stringify)', t: (d, w, s) => w.__exp.out === '{"name":"Ali Ahmed","gpa":3.75}' && /JSON\.stringify\s*\(/.test(s.js) }
       ],
       solution: { js: `const text = '{"name": "  Ali Ahmed  ", "gpa": "3.75"}';
 let student = JSON.parse(text);

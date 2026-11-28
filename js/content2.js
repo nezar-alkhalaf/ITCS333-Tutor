@@ -252,7 +252,7 @@ Inside the media query you write normal rules. When they have the **same specifi
       { d: 'Uses @media (max-width: 2000px)', t: (d, w, s) => /@media\s*\(\s*max-width\s*:\s*2000px\s*\)/.test(s.css) },
       { d: 'Uses :nth-child(2)', t: (d, w, s) => /:nth-child\(\s*2\s*\)/.test(s.css) },
       { d: 'Second box is hidden', t: (d, w) => w.getComputedStyle(d.querySelectorAll('.box')[1]).display === 'none' },
-      { d: 'Boxes A and C are 45% wide', t: (d, w) => { const c = d.querySelector('.container').clientWidth, a = d.querySelectorAll('.box')[0].getBoundingClientRect().width; return Math.abs(a - c * 0.45) < 3; } },
+      { d: 'Boxes A and C are 45% wide', t: (d, w) => { const c = d.querySelector('.container').clientWidth, b = d.querySelectorAll('.box'); return [0, 2].every(i => Math.abs(b[i].getBoundingClientRect().width - c * 0.45) < 3); } },
       { d: 'Boxes A and C have 15px rounded corners', t: (d, w) => w.getComputedStyle(d.querySelectorAll('.box')[2]).borderTopLeftRadius === '15px' }
     ],
     solution: { css: `.container { display: flex; justify-content: space-around; }
@@ -337,7 +337,7 @@ sum += grade;`, why: 'const cannot be reassigned. Use let for values that change
     checks: [
       { d: 'gradeText is the string "88"', t: (d, w) => w.__exp && w.__exp.gradeText === '88' },
       { d: 'bonus is the number 2', t: (d, w) => w.__exp && w.__exp.bonus === 2 },
-      { d: 'total is the number 90', t: (d, w) => w.__exp && w.__exp.total === 90 },
+      { d: 'total is the number 90, converted from gradeText (Number / parseInt / parseFloat)', t: (d, w, s) => w.__exp && w.__exp.total === 90 && /(Number|parseInt|parseFloat)\s*\(\s*gradeText\s*\)/.test(s.js) },
       { d: 'message is "Total: 90" made with a template literal', t: (d, w, s) => w.__exp && w.__exp.message === 'Total: 90' && /`[^`]*\$\{/.test(s.js) },
       { d: 'message is logged', t: (d, w, s) => /console\.log\(\s*message\s*\)/.test(s.js) }
     ],
@@ -719,15 +719,15 @@ node.innerHTML   = "<b>hi</b>";  // shows bold hi`, lang: 'js' }
       const r = {};
       d.getElementById('grade').value = '72'; d.getElementById('calcBtn').click();
       const box = d.getElementById('averageContainer');
-      r.text = box.textContent.trim(); r.pass = box.classList.contains('pass');
+      r.text = box.textContent.trim(); r.pass = box.classList.contains('pass'); r.fail1 = box.classList.contains('fail');
       box.className = 'average'; d.getElementById('grade').value = '30'; d.getElementById('calcBtn').click();
-      r.fail = box.classList.contains('fail'); r.text2 = box.textContent.trim();
+      r.fail = box.classList.contains('fail'); r.pass2 = box.classList.contains('pass'); r.text2 = box.textContent.trim();
       return r;
     },
     checks: [
       { d: 'Shows "Grade: 72"', t: (d, w, s, r) => r.text === 'Grade: 72' },
-      { d: 'Adds class pass for 72', t: (d, w, s, r) => r.pass },
-      { d: 'Adds class fail for 30', t: (d, w, s, r) => r.fail && r.text2 === 'Grade: 30' },
+      { d: 'Adds class pass for 72 (and not fail)', t: (d, w, s, r) => r.pass && !r.fail1 },
+      { d: 'Adds class fail for 30 (and not pass)', t: (d, w, s, r) => r.fail && !r.pass2 && r.text2 === 'Grade: 30' },
       { d: 'Uses textContent (not innerHTML)', t: (d, w, s) => /textContent/.test(s.js) && !/innerHTML/.test(s.js) },
       { d: 'Uses classList.add', t: (d, w, s) => /classList\.add/.test(s.js) }
     ],
