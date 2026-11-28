@@ -215,7 +215,7 @@ if (!isset($_SESSION["${s.k}"]) || count($_SESSION["${s.k}"]) == 0) {
     const f = U.hiddenFrame();
     for (const dr of DR) {
       if (dr.php && noPhp) continue;
-      for (const part of dr.php ? dr.part.variants : dr.id === 'controls' || dr.id === 'rules' || dr.id === 'cascade' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : dr.id === 'handler' ? PAPER.HANDLERS.filter(h => h.submit) : PAPER.FN) {
+      for (const part of dr.variants ? dr.variants : dr.php ? dr.part.variants : dr.id === 'controls' || dr.id === 'rules' || dr.id === 'cascade' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : dr.id === 'handler' ? PAPER.HANDLERS.filter(h => h.submit) : PAPER.FN) {
         const q = dr.make(part), sum = q.rubric.reduce((a, r) => a + r.pts, 0);
         if (sum !== q.marks) out.push('drill ' + q.id + ': rubric adds up to ' + sum + ', not ' + q.marks);
         q.rubric.forEach((r, i) => { ['d', 'ar', 'miss', 'missAr', 'skill'].forEach(k => { if (!r[k]) out.push('drill ' + q.id + ' row ' + i + ': no ' + k); }); });
