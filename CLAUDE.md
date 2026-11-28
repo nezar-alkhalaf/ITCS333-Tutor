@@ -1,6 +1,6 @@
 # CLAUDE.md: ITCS333 Tutor
 
-Read this file first, then `PLAN-FINAL.md` (the current work plan).
+Read this file first, then `PLAN-NEXT.md` (the current work plan). `PLAN-FINAL.md` is done and kept for history.
 
 ## What this is
 A public, static study site for **ITCS333 Internet Software Development** (University of Bahrain, Dr. Abdulla Subah, textbook Connolly & Hoar, *Fundamentals of Web Development* 3rd ed.).

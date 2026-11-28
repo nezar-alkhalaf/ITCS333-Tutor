@@ -1,0 +1,163 @@
+# PLAN-NEXT.md: fixes from the two reviews + Paper Mode for the real exam format
+
+Read `CLAUDE.md` first. This plan replaces the "next steps" in `PLAN-FINAL.md` (steps 0–10 there are done).
+
+**Final exam:** Sunday 27 Dec 2026, 08:30, handwritten on paper.
+
+## Why
+1. **The real 2026-27 midterm used a new format.** It was 25 marks in about 1 hour:
+   - Q1: HTML form from a picture (8).
+   - Q2: CSS from a given page, with a reference box (8).
+   - Q3: JavaScript (9).
+
+   The instructor said the **final will follow the same style and difficulty**. The current mock midterm follows the older 2025-26 format.
+2. **The exam is written by hand.** Students must practise producing code with no editor, no autocomplete and no Run button.
+3. **Nezar's weak spots** (from his midterm: Q1 6/8, Q2 6/8, Q3 0/9):
+   - **JS (biggest):**
+     - building and returning a new array (`push`, `map`);
+     - string building (`s.slice(0,1).toUpperCase() + s.slice(1)`);
+     - the full `submit` handler pattern.
+   - **HTML forms:**
+     - `<select>/<option>` (he wrote `input type="drop"`);
+     - a radio **group** (2+ radios, same `name`, each with a `value`);
+     - `<label for>` (he wrote `id` on the label);
+     - `type="submit"`;
+     - `form action/method`.
+   - **CSS:**
+     - pseudo-classes on the right element (`tbody tr:nth-child(even)`, `tbody tr:hover`);
+     - `#id` to target one element (specificity).
+4. **Two external reviews** found content errors, over-lenient challenge checks and a few CSS bugs.
+
+## Scope decision (ask Nezar before step C3)
+- `js/tracks.js` currently marks the final as **cumulative with PHP, PDO, state and security** (recorded 2026-11-15).
+- The instructor's "same style as the midterm" may mean the final is HTML/CSS/JS only.
+- **Do not delete any PHP content.**
+  - If Nezar confirms the final is HTML/CSS/JS only, change only `js/tracks.js`: move the php, db, state, security and async modules out of the `final` track (they stay in Full course).
+  - Until he confirms, build everything below for both the Midterm and Final tracks.
+
+## Rules for this plan (on top of CLAUDE.md)
+- **No build step.** The site is static, so ignore any "npm run build". Use the CLAUDE.md checks instead.
+- **Routes use the existing hash style:** `#paper`, `#paper-<id>`, `#drills`, `#drill-<id>`. No `#/`.
+- **Exam questions, code and reference boxes stay in English, like the real paper.**
+  - UI labels, instructions, rubric notes and "Common mistake" notes are bilingual (EN + Gulf Arabic), as everywhere else.
+- **Copyright:** do not copy the real 2026-27 paper word for word into this public repo.
+  - Use the same **format, mark split and skill set**, with original scenarios and wording.
+  - A scenario may be *close* to the real one (a club registration form, a schedule page, a to-do list) but must be rewritten.
+- **Every model answer is run once:**
+  - HTML/JS in the iframe runner;
+  - every cascade answer from `getComputedStyle`;
+  - every rubric checked against the model answer (full marks) and against a blank answer (0).
+
+---
+
+## Phase A: correctness (do first, small, high impact)
+**A1. Content accuracy.** Fix the following in EN, AR and the simpler texts:
+- `content.js` html-structure points: "always quoted" is wrong because boolean attributes like `required` have no value.
+- `content-simpler.js` flexbox: `align-items` is top/middle/bottom only for `flex-direction: row`. For `column` it is left/center/right.
+- `content-simpler.js` js-basics: `const` means the name can't be reassigned. The contents of arrays and objects can still change (`const arr = []; arr.push(1)` is fine).
+- Then scan **all** lessons and simpler texts for over-simplifications that an examiner would mark wrong. List every change in the commit message.
+
+**A2. Lenient challenge checks.**
+- In html-structure, `<script>` must sit between `<body>` and `</body>`, and required tags must be closed in the raw source (not just in the parsed DOM).
+- Audit every challenge for the same leniency, and keep all model solutions passing.
+
+**A3. CSS bugs.**
+- `.mistake` grid: use `minmax(0,1fr)`, let code scroll inside its own box, and stack the boxes below about 900px.
+- Darken light-mode `--c-js` (and check `--c-html` and `--c-css`) to reach WCAG AA on `.chip` and `.module-card .num`.
+- In RTL, set `letter-spacing: 0` for `.chip` and `h4`.
+
+## Phase B: Paper Mode + the new exam format (most important new feature)
+
+**B1. Paper Mode page, `#paper`.**
+1. The question looks like the printed paper:
+   - the given skeleton or given page;
+   - a reference box (allowed properties or methods);
+   - for Q1, a **rendered picture** of the form (draw it with real HTML in a non-interactive frame).
+   - **No editor.**
+2. **Timer:** the full paper is 60 min; a single question gets its share (8 marks ≈ 18 min).
+3. **"I finished writing"** reveals the model answer and a **marking rubric**:
+   - one row per mark or half mark, each with a checkbox;
+   - the student ticks what his paper actually has, and the score is computed and saved to history.
+4. **Each rubric row has a "Common mistake" note**, for example:
+   - `label id=` instead of `label for=`;
+   - `input type="drop"` instead of `<select>`;
+   - only one radio, or radios without the same `name`;
+   - `type="button"` doesn't submit;
+   - styling `html` instead of `body`;
+   - `nth-child` written as a property;
+   - `.card p` when `#featured p` was needed;
+   - computing a value but never pushing or returning it.
+5. **"Type it to check"** opens the existing editor so he can type what he wrote and run it. It is available **only after** self-grading.
+6. **Print:** an A4 print stylesheet, so he can write on real paper.
+
+**B2. Mock in the new format** (25 marks, 60 min). It sits next to the existing mock midterm on `#exam` as "Real format (2026-27)"; the old one stays as "2025-26 format".
+- **Q1, form from a picture (8):**
+  - Rubric, 1 mark each: heading · form with action + method · labelled required text input · labelled email input with required + placeholder · radio group (2 radios, same name, values, labels) · checkbox + label · labelled select with 3 options · submit button with the given text.
+- **Q2, CSS from a given page + reference box (8):**
+  - (a) four rules, 1 mark each, e.g. page font on `body`; every card's background + padding + border; italic only for paragraphs inside cards; even tbody rows + hover.
+  - (b) the `<link>` line and where it goes (2).
+  - (c) cascade: (i) which colour wins (1); (ii) one rule that changes only the `#id` element without editing HTML or deleting rules (1).
+- **Q3, JavaScript (9):**
+  - (a) a function that returns a **new** array/value without changing the original (3). Rubric, 0.5 each: new array · loop · transform part 1 · transform part 2 · push · return.
+  - (b) a submit handler (6). Rubric: listener on the form's submit with an event parameter 1 · `preventDefault()` 1 · `.value` + `trim()` 1 · empty check returns 1 · `createElement` + `textContent` + `appendChild` 1 · count from `children.length` 0.5 + clear the input 0.5.
+- **Two marking modes:**
+  - **Paper mode:** self-grade with the rubric.
+  - **Typed mode:** the existing line-by-line auto-marking.
+
+## Phase C: variants and pattern drills (new content every attempt)
+**C1. Q3 variants** (JS is the weakest part), at least 6:
+- (a) functions:
+  - capitalize each string;
+  - count words longer than N;
+  - reverse each word;
+  - drop empty strings;
+  - add "!" to each;
+  - total of numbers;
+  - longest string.
+  - Always "return a new array/value; don't modify the original", with a reference box.
+- (b) handlers:
+  - add an `<li>` or `<tr>`;
+  - count children;
+  - clear the input;
+  - empty check;
+  - toggle a class;
+  - remove an item on click (delegation);
+  - show a total in a `<p>`.
+
+**C2. Drills, `#drills`.** Each is 3–5 minutes, one pattern, written on paper, then self-graded with a mini rubric:
+1. **Submit handler from memory:** track best time; the goal is under 5 minutes with zero mistakes.
+2. **Picture → form control:** select, radio group, checkbox, labelled input, submit.
+3. **Goal → CSS rule:** one sentence, write the selector + declarations.
+4. **Array/string function:** one function from the C1 list.
+5. **Cascade puzzle:** which colour wins and why, then the one rule that changes only one element.
+
+**C3. Q1 variants:** gym, library card, course registration, event booking, job application, club signup.
+- Rotate the controls: select, radio group (2–3), checkboxes, textarea, number min/max, date, password, placeholder, required, submit label.
+
+**C4. Q2 variants:** products, players, menu… each with a table, cards and one `#id`.
+- Rotate the goals: `:nth-child(odd/even)`, `:hover`, `:first-child`, descendant vs child `>`, attribute selector, grouping `h1, h2`, plus a cascade part (i) and (ii).
+
+## Phase D: daily review (merges the reviewers' "spaced repetition" with "daily drill")
+- **A "Today" card on the home page**, filtered by the current track:
+  1. Missed questions that are due: use the existing `qstats`; a wrong answer comes back after 1, 3 and 7 days, and a right answer moves it to the next interval.
+  2. One **daily drill**: the weakest pattern from the drill and paper history.
+- **A streak counter.** The card hides when nothing is due.
+- **Export/import progress** as a JSON file (Guide page and footer).
+
+## Phase E: polish
+- **Theme flash:** a tiny inline script in `<head>` sets `data-theme` from localStorage before paint.
+- **Arabic bidi:**
+  - Isolate the Latin part of the brand subtitle ("الفاينل · 2026-27 Sem 1").
+  - In `U.md`, wrap runs of Latin words inside Arabic text with `<bdi>`. Inline code is already isolated.
+- **Lessons:** make the Back/Next bar sticky.
+- **Home:** replace the long uppercase scope chip with a short normal-case line, and link "How to use" from lesson 1.
+
+## Not now (after the final)
+- Cutting lessons from 8 steps to 5.
+- Lazy-loading the 36 scripts.
+- Converting the CSS to logical properties everywhere.
+
+## Order and commits
+A1 → A2 → A3 → B1 → B2 → C1 + drills 1 & 4 → C3 + drill 2 → C4 + drills 3 & 5 → D → E.
+
+One commit per item. Each must pass the CLAUDE.md checks, work at 390px, and work in both languages.
