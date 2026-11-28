@@ -69,7 +69,7 @@
     document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === I18N.lang()));
     const T = track();
-    $('#brandSub').textContent = trackName(T) + ' · ' + TRACKS.semester;
+    $('#brandSub').innerHTML = esc(trackName(T)) + ' · <bdi>' + esc(TRACKS.semester) + '</bdi>';
     $('#foot').textContent = t('footer', TRACKS.text(T.chapters));
     progressTools($('#footTools'), false);
     const seg = $('#trackSeg');
@@ -115,6 +115,13 @@
         <div class="console" data-empty="${esc(t('consoleEmpty'))}" aria-live="polite" ${mode === 'js' ? 'style="max-height:none;min-height:200px"' : ''}></div></div>
     </div>`);
     host.appendChild(wrap);
+    /* phones: one panel at a time, a Code / Result switch (CSS shows the switch and the chosen panel only at 720px and below) */
+    const panels = [...wrap.children].filter(x => x.classList.contains('panel'));
+    panels[0].dataset.p = 'code'; panels[1].dataset.p = 'result'; wrap.dataset.view = 'code';
+    const sw = h(`<div class="lab-switch seg" role="group" aria-label="${esc(t('labView'))}"><button type="button" aria-pressed="true" data-v="code">${t('labCode')}</button><button type="button" aria-pressed="false" data-v="result">${mode === 'js' ? t('console') : t('result')}</button></div>`);
+    const setView = v => { wrap.dataset.view = v; sw.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v)); };
+    sw.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
+    wrap.insertBefore(sw, wrap.firstChild);
     const tabs = $('.tabs', wrap), eds = $('.eds', wrap), editors = {};
     const initial = {};
     langs.forEach((l, i) => {
@@ -133,7 +140,7 @@
     const values = () => { const v = Object.assign({ html: '', css: '', js: '' }, opts.fixed || {}); langs.forEach(l => v[l] = editors[l].get()); return v; };
     let runIt = () => U.run(values(), iframe, con);
     if (isPhp) runIt = phpPanel(host, wrap, cfg, values);
-    $('[data-act=run]', wrap).addEventListener('click', () => runIt());
+    $('[data-act=run]', wrap).addEventListener('click', () => { runIt(); if (matchMedia('(max-width: 720px)').matches) setView('result'); });
     $('[data-act=layout]', wrap).addEventListener('click', () => {
       if (mode === 'js') return;
       const on = !wrap.classList.contains('stack');
@@ -394,7 +401,7 @@ $user = $stmt->fetch();
     app.innerHTML = `
     <section class="hero">
       <div>
-        <span class="chip">ITCS333 · ${esc(trackName(T))}${TRACKS.isFull(T) ? '' : ': ' + esc(TRACKS.text(T.scopeNote))}</span>
+        <span class="chip">ITCS333 · ${esc(trackName(T))}</span>
         <h1 style="margin-top:14px">${t('heroTitle')}</h1>
         <p class="lead">${ls.length ? t('heroLead', ls.length, esc(TRACKS.text(T.scopeNote)), hasExam) : t('trackEmpty')}</p>
         ${examLine(T)}
@@ -513,6 +520,7 @@ $user = $stmt->fetch();
       </div>
       ${outside ? `<div class="note scope-note">${t('notInTrack', esc(trackName(T)), owner ? esc(trackName(owner)) : '')}${owner ? ` <button class="btn small" type="button" id="scopeSwitch">${t('switchTo', esc(trackName(owner)))}</button>` : ''}</div>` : ''}
       <h1 style="font-size:clamp(1.6rem,3.4vw,2.4rem)">${esc(L.title)}</h1>
+      ${idx === 0 && S.modules.length && S.modules[0].id === m.id ? `<p class="small muted" style="margin:-6px 0 12px"><a href="#guide">${t('howStudy')}</a></p>` : ''}
       <div class="lesson-wrap ${U.store.get('sideHidden', false) ? 'side-hidden' : ''}" style="--side-w:${U.store.get('sideW', 228)}px"><button class="side-rail" id="sideOpen" type="button" title="${t('showMenu')}" aria-label="${t('showMenu')}" aria-controls="lessonSide"><span aria-hidden="true">☰</span><span class="rail-text">${t('menu')}</span></button><aside class="lesson-side" id="lessonSide"><div class="side-head"><span>☰ ${t('menu')}</span><button class="btn small" id="sideClose" type="button" title="${t('hideMenu')}" aria-label="${t('hideMenu')}" aria-controls="lessonSide">${I18N.isAr() ? '»' : '«'} ${t('hideShort')}</button></div><div class="side-resize" id="sideResize" role="separator" aria-orientation="vertical" aria-label="${t('resizeMenu')}" tabindex="0" title="${t('resizeMenu')}"></div><div class="side-label">${t('thisLesson')}</div><ol class="steps">${STEP_NAMES.map((n, i) => `<li><button type="button" data-step="${i}">${I18N.stepName(i)}</button></li>`).join('')}</ol>
         <div class="side-label" style="margin-top:18px">${t('allChapters')}</div><nav class="course-map" aria-label="${t('allChapters')}">${courseMap}</nav>
         <p class="small muted kbd-hint">${t('keysHint')}</p></aside>

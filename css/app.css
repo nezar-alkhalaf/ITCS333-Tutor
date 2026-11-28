@@ -171,7 +171,7 @@ body.resizing { cursor: col-resize; user-select: none; }
 .step-body { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px 28px; min-height: 260px; }
 .step-body ul { padding-left: 1.2em; margin: 0 0 1em; }
 .step-body li { margin-bottom: .45em; max-width: 70ch; }
-.step-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.step-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; position: sticky; bottom: 0; z-index: 5; padding: 10px 0; background: var(--bg); border-top: 1px solid var(--line); }
 .progress-dots { display: flex; gap: 5px; margin: 0 0 14px; }
 .progress-dots span { height: 5px; flex: 1; border-radius: 99px; background: var(--line); }
 .progress-dots span.on { background: var(--accent); }
@@ -509,3 +509,16 @@ html.theme-fade, html.theme-fade * { transition: background-color .35s ease, col
 .progress-box { margin-top: 30px; padding-top: 6px; border-top: 1px solid var(--line); }
 .foot-tools { margin-top: 8px; }
 .foot-tools .row { gap: 8px; }
+
+/* Phones: one editor panel at a time, bigger touch targets, an editor that fits above the keyboard */
+.lab-switch { display: none; }
+@media (max-width: 720px) {
+  .lab > .lab-switch { display: inline-flex; justify-self: start; }
+  .lab[data-view="code"] > .panel[data-p="result"], .lab[data-view="result"] > .panel[data-p="code"] { display: none; }
+  .lab:not(.lab-full) .eds > div > div, .lab.stack:not(.lab-full) .eds > div > div { min-height: min(340px, 46vh) !important; }
+  .lab [data-act="layout"] { display: none; }
+  .lab .panel-head { flex-wrap: wrap; gap: 4px 8px; padding: 4px 8px; }
+  .btn, .seg button, .tabs button, .opt, select, .lab .panel-head button { min-height: 40px; }
+  .icon-btn { width: 40px; height: 40px; }
+  .lab-switch button { min-width: 84px; }
+}
