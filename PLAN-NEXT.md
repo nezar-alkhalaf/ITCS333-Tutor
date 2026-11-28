@@ -29,12 +29,16 @@ Read `CLAUDE.md` first. This plan replaces the "next steps" in `PLAN-FINAL.md` (
 4. **Three external reviews** found content errors, over-lenient challenge checks and a few CSS bugs.
    - All three agree on two gaps: **independent, no-hint practice** and **cumulative review**.
 
-## Scope decision (ask Nezar before step C3)
-- `js/tracks.js` currently marks the final as **cumulative with PHP, PDO, state and security** (recorded 2026-11-15).
-- The instructor's "same style as the midterm" may mean the final is HTML/CSS/JS only.
-- **Do not delete any PHP content.**
-  - If Nezar confirms the final is HTML/CSS/JS only, change only `js/tracks.js`: move the php, db, state, security and async modules out of the `final` track (they stay in Full course).
-  - Until he confirms, build everything below for both the Midterm and Final tracks.
+## Scope (confirmed by Nezar, 2026-11-28)
+- **The final covers the whole course:** HTML, CSS, JS (incl. APIs/async), PHP, MySQL/PDO, cookies & sessions, security, and how the web works.
+- `js/tracks.js` already says this, so change nothing there.
+- **It is in the same *style* as the 2026-27 midterm:**
+  - handwritten;
+  - questions built from a given page, picture or scenario;
+  - reference boxes;
+  - mark-by-mark rubrics.
+
+  So Paper Mode, the variants and the drills must cover the **PHP side too**, not only HTML/CSS/JS (see B2b and C5).
 
 ## Rules for this plan (on top of CLAUDE.md)
 - **No build step.** The site is static, so ignore any "npm run build". Use the CLAUDE.md checks instead.
@@ -68,6 +72,18 @@ Read `CLAUDE.md` first. This plan replaces the "next steps" in `PLAN-FINAL.md` (
 - `.mistake` grid: use `minmax(0,1fr)`, let code scroll inside its own box, and stack the boxes below about 900px.
 - Darken light-mode `--c-js` (and check `--c-html` and `--c-css`) to reach WCAG AA on `.chip` and `.module-card .num`.
 - In RTL, set `letter-spacing: 0` for `.chip` and `h4`.
+
+**A4. Content audit of the final-part lessons.** None of the three reviewers read them.
+- Check every lesson in modules web, async, php, db, state and security, plus their questions and short answers, for technical errors and for anything an examiner would mark wrong.
+- Pay particular attention to:
+  - `setcookie` expiry (seconds + `time()`);
+  - `session_start` placement;
+  - PDO `bindParam` vs `execute([...])`;
+  - `fetch` modes;
+  - transactions + `rollBack`;
+  - `htmlspecialchars`;
+  - prepared statements vs `query`.
+- Run every PHP model answer in the PHP runner. List every fix in the commit message.
 
 ## Phase B: Paper Mode + the new exam format (most important new feature)
 
@@ -104,6 +120,24 @@ Read `CLAUDE.md` first. This plan replaces the "next steps" in `PLAN-FINAL.md` (
   - (a) a function that returns a **new** array/value without changing the original (3). Rubric, 0.5 each: new array · loop · transform part 1 · transform part 2 · push · return.
   - (b) a submit handler (6). Rubric: listener on the form's submit with an event parameter 1 · `preventDefault()` 1 · `.value` + `trim()` 1 · empty check returns 1 · `createElement` + `textContent` + `appendChild` 1 · count from `children.length` 0.5 + clear the input 0.5.
 - **Results by skill:** after a paper or a mock, show which skills lost marks (for example "label for", "radio group", "nth-child", "return new array", "submit handler"). Save them to history; the Today card (Phase D) uses them.
+**B2b. Mock final in the new style** (2 hours, like the real final, 08:30–10:30). The same paper look, reference boxes and rubrics as B2, with these parts:
+- Q1 HTML form · Q2 CSS · Q3 JS (as in B2), plus:
+- **Q4 PHP:**
+  - read a submitted form (`$_POST`/`$_GET`, `isset`, checkbox arrays + `explode`);
+  - an array of associative arrays + `foreach` + `if` / `preg_match`;
+  - output an HTML list or table.
+- **Q5 PDO:**
+  - `new PDO("mysql:...")` + `try/catch`;
+  - a prepared statement with a named parameter;
+  - `execute` / `fetch` loop into a table with a condition (colour a row);
+  - or `exec` returning a row count.
+- **Q6 State:**
+  - a cookie with an expiry in seconds and "last visit";
+  - or a session array shown as a table with a "session doesn't exist" message.
+- **Q7 Short answers** (sessions vs cookies, GET vs POST, XSS, SQL injection, transactions).
+
+The exact marks are unknown, so keep a midterm-like weight per question and say in the UI that the split is an estimate. In typed mode, the PHP parts use the existing PHP runner for marking (as in `exam-final.js`).
+
 - **Two marking modes:**
   - **Paper mode:** self-grade with the rubric.
   - **Typed mode:** the existing line-by-line auto-marking.
@@ -151,6 +185,15 @@ All drill answers must be run once to confirm them.
 **C4. Q2 variants:** products, players, menu… each with a table, cards and one `#id`.
 - Rotate the goals: `:nth-child(odd/even)`, `:hover`, `:first-child`, descendant vs child `>`, attribute selector, grouping `h1, h2`, plus a cascade part (i) and (ii).
 
+**C5. PHP variants and drills.** At least 6 each, same rules as C1–C4:
+- **Q4 scenarios:** cameras, burger order, salary with extras, DVD shop, book list with `preg_match`.
+- **Q5 scenarios:** restaurants with a star rating, students at risk, tours by season, login by email.
+- **Q6 scenarios:** last-visit cookie, preferences cookie, cart/orders session table.
+- **Drills:**
+  - write `new PDO` + a prepared `SELECT ... WHERE x = :x` from memory;
+  - `setcookie` with the expiry for "3 weeks" / "6 hours";
+  - the `session_start` + `isset` + `foreach` table pattern.
+
 ## Phase D: daily review (merges the reviewers' "spaced repetition" with "daily drill")
 - **A "Today" card on the home page**, filtered by the current track:
   1. Missed questions that are due: use the existing `qstats`; a wrong answer comes back after 1, 3 and 7 days, and a right answer moves it to the next interval.
@@ -178,6 +221,6 @@ All drill answers must be run once to confirm them.
 - Converting the CSS to logical properties everywhere.
 
 ## Order and commits
-A1 → A2 → A3 → B1 → B2 → C1 + drills 1 & 4 → C3 + drill 2 → C4 + drills 3 & 5 → D → E.
+A1 → A2 → A3 → A4 → B1 → B2 → B3 → B2b → C1 + drills 1 & 4 → C5 → C3 + drill 2 → C4 + drills 3 & 5 → D → E.
 
 One commit per item. Each must pass the CLAUDE.md checks, work at 390px, and work in both languages.
