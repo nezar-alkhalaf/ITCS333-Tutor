@@ -552,9 +552,9 @@ $user = $stmt->fetch();
   }
 
   /* ----- Practice ----- */
-  const PTABS = [['practice', 'ptQuiz'], ['practice-short', 'ptShort'], ['practice-puzzles', 'ptPuz'], ['practice-exam', 'ptRand'], ['practice-challenges', 'ptChal'], ['practice-playground', 'ptPlay']];
+  const PTABS = [['practice', 'ptQuiz'], ['practice-short', 'ptShort'], ['practice-puzzles', 'ptPuz'], ['practice-exam', 'ptRand'], ['practice-challenges', 'ptChal'], ['paper', 'ptPaper'], ['practice-playground', 'ptPlay']];
   /* a practice tab is offered when the current track has what it needs (it still opens by direct link) */
-  const PTAB_OK = { 'practice-short': T => SHORT.some(x => TRACKS.hasModule(T, x.m)), 'practice-puzzles': T => TRACKS.hasModule(T, PUZZLE_MODULE), 'practice-exam': T => EXAMS.some(e => e.random && TRACKS.hasExam(T, e.id)) };
+  const PTAB_OK = { 'practice-short': T => SHORT.some(x => TRACKS.hasModule(T, x.m)), 'practice-puzzles': T => TRACKS.hasModule(T, PUZZLE_MODULE), 'practice-exam': T => EXAMS.some(e => e.random && TRACKS.hasExam(T, e.id)), paper: T => PAPER.QS.some(q => TRACKS.hasModule(T, q.m)) };
   function practiceShell(active) {
     const T = track(), tabs = PTABS.filter(([k]) => k === active || !PTAB_OK[k] || PTAB_OK[k](T));
     app.innerHTML = `<h1>${t('practiceH')}</h1><div class="toolbar"><div class="seg" role="group" aria-label="Practice type">${tabs.map(([k, n]) => `<button type="button" aria-pressed="${k === active}" data-k="${k}">${t(n)}</button>`).join('')}</div></div><div id="pbody"></div>`;
@@ -745,6 +745,101 @@ $user = $stmt->fetch();
     const S = scope();
     host.innerHTML = '<p class="muted">' + t('chalLead') + '</p>' + (S.lessons.some(l => l.challenge) ? '' : '<div class="note">' + t('trackEmpty') + '</div>') + S.modules.filter(m => S.of(m.id).some(l => l.challenge)).map(m => `<h3 style="margin-top:18px">${m.num} · ${esc(I18N.modTitle(m))}</h3><div class="lesson-list">${S.of(m.id).filter(l => l.challenge).map(l => `<a class="lesson-link" href="#lesson-${l.id}" data-l="${l.id}"><span class="t">${esc(I18N.lesson(l).title)}</span>${c[l.id] ? '<span class="chip done">' + t('done') + '</span>' : '<span class="chip">' + t('todo') + '</span>'}</a>`).join('')}</div>`).join('');
     host.querySelectorAll('[data-l]').forEach(a => a.addEventListener('click', () => P.step(a.dataset.l, 7)));
+  }
+
+  /* ----- Paper Mode (js/paper.js): write on paper, then self-grade with the rubric ----- */
+  const paperQs = () => PAPER.QS.filter(q => TRACKS.hasModule(track(), q.m));
+  const skillName = s => s.replace(/-/g, ' ');
+  function paperHistory(rows) {
+    if (!rows.length) return '';
+    return `<h2 style="margin-top:30px">${t('paperHist')}</h2><table class="history"><thead><tr><th>${t('thDate')}</th><th>${t('paperQ')}</th><th>${t('thTotal')}</th><th>${t('paperLost')}</th></tr></thead><tbody>${rows.slice(-10).reverse().map(x => {
+      const q = PAPER.QS.find(y => y.id === x.id) || { title: x.id };
+      return `<tr><td>${esc(new Date(x.date).toLocaleString())}</td><td>${esc(q.title)}</td><td><strong>${x.got}/${x.marks}</strong></td><td>${x.miss.length ? x.miss.map(s => `<span class="chip">${esc(skillName(s))}</span>`).join(' ') : '—'}</td></tr>`;
+    }).join('')}</tbody></table>`;
+  }
+  function viewPaper() {
+    const host = practiceShell('paper'), qs = paperQs(), hist = U.store.get('papers', []);
+    host.innerHTML = `<p class="muted" style="max-width:70ch">${t('paperLead')}</p>` + (qs.length ? `<div class="lesson-list">${qs.map(q => {
+      const mine = hist.filter(x => x.id === q.id), best = mine.length ? Math.max(...mine.map(x => x.got)) : null;
+      return `<a class="lesson-link" href="#paper-${q.id}"><span class="t">${esc(q.title)}</span><span class="row" style="gap:6px"><span class="chip">${t('paperMarks', q.marks)} · ${q.min} ${t('min')}</span>${best === null ? '' : `<span class="chip done">${t('paperBest')} ${best}/${q.marks}</span>`}</span></a>`;
+    }).join('')}</div>` : `<div class="note">${t('paperNone')}</div>`) + paperHistory(hist);
+  }
+  function paperSheet(q) {
+    const pic = q.picture ? `<figure class="paper-pic"><iframe title="Picture" tabindex="-1" inert sandbox="" style="height:${q.picture.height || 360}px" srcdoc="${esc('<!DOCTYPE html><html><head><meta charset="UTF-8"><style>' + (q.picture.css || '') + '</style></head><body>' + q.picture.html + '</body></html>')}"></iframe><figcaption>Picture</figcaption></figure>` : '';
+    return `<article class="paper" dir="ltr" lang="en">
+      ${I18N.isAr() ? `<div class="note no-print" dir="rtl" lang="ar">${t('examEnglish')}</div>` : ''}
+      <header class="paper-head"><span>ITCS333</span><strong>${esc(q.title)}</strong><span>[${q.marks} marks]</span></header>
+      <div class="paper-text">${md(q.text)}</div>${pic}
+      ${q.given ? `<div class="paper-box"><div class="s-title">Given</div>${U.codeBlock(q.given.lang, q.given.code)}</div>` : ''}
+      ${q.ref ? `<aside class="paper-box paper-ref"><div class="s-title">Reference</div><ul>${q.ref.map(r => `<li>${strip(r)}</li>`).join('')}</ul></aside>` : ''}
+      <div class="write-space" style="--lines:${Math.max(12, q.marks * 3)}" aria-hidden="true"></div>
+    </article>`;
+  }
+  function viewPaperQ(id) {
+    const q = PAPER.QS.find(x => x.id === id);
+    if (!q) { location.hash = 'paper'; return; }
+    const start = Date.now();
+    app.innerHTML = `<div class="toolbar no-print" style="justify-content:space-between"><a class="btn ghost" href="#paper">${t('paperBack')}</a>
+      <div class="row"><label class="switch"><input type="checkbox" id="ptimed" checked> ${t('paperTimer', q.min)}</label><span class="timer" id="timer" aria-live="off"></span>
+      <button class="btn" id="pprint" type="button">${t('paperPrint')}</button><button class="btn primary" id="pdone" type="button">${t('paperFinished')}</button></div></div>
+      <p class="muted small no-print">${t('paperHowTo')}</p>
+      <div class="note no-print" id="timeup" role="status" hidden>${t('paperTimeUp')}</div>
+      ${paperSheet(q)}<div id="pmark" class="no-print"></div>`;
+    const total = q.min * 60, timer = $('#timer');
+    const tick = () => {
+      const left = Math.max(0, total - Math.floor((Date.now() - start) / 1000));
+      timer.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+      timer.classList.toggle('low', left < 120);
+      if (left === 0) { clearInterval(timerId); $('#timeup').hidden = false; }
+    };
+    const startTimer = () => { clearInterval(timerId); timerId = setInterval(tick, 1000); tick(); };
+    startTimer();
+    $('#ptimed').addEventListener('change', e => { timer.hidden = !e.target.checked; if (e.target.checked) startTimer(); else clearInterval(timerId); });
+    $('#pprint').addEventListener('click', () => window.print());
+    $('#pdone').addEventListener('click', () => {
+      clearInterval(timerId);
+      const secs = Math.round((Date.now() - start) / 1000), timed = $('#ptimed').checked;
+      $('#pdone').disabled = true; $('#ptimed').disabled = true;
+      paperMark(q, $('#pmark'), { secs, timed });
+      $('#pmark').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+  function paperMark(q, host, info) {
+    const ar = I18N.isAr();
+    host.innerHTML = `<section class="paper-mark">
+      <h2>${t('paperModel')}</h2><div dir="ltr">${q.tabs.filter(k => q.model[k]).map(k => U.codeBlock(k, q.model[k])).join('')}</div>
+      <h2>${t('paperRubric')}</h2><p class="muted small">${t('paperRubricLead')}</p>
+      <ol class="rubric">${q.rubric.map((r, i) => `<li><label class="rubric-row"><input type="checkbox" data-i="${i}"><span class="pts">${r.pts}</span><span>${strip(ar ? r.ar : r.d)}</span></label>
+        <div class="rubric-miss"><strong>${t('paperMistake')}:</strong> ${strip(ar ? r.missAr : r.miss)}</div></li>`).join('')}</ol>
+      <div class="row"><span class="score-pill" id="pscore">0 / ${q.marks}</span><button class="btn primary" id="psave" type="button">${t('paperSave')}</button><span class="muted small" id="psaved" role="status"></span></div>
+      <h2>${t('paperType')}</h2><p class="muted small" id="ptypenote">${t('paperTypeLocked')}</p>
+      <div class="row"><button class="btn" id="ptype" type="button" disabled>${t('paperType')}</button></div><div id="ptyped"></div></section>`;
+    const boxes = [...host.querySelectorAll('.rubric input')];
+    const got = () => boxes.reduce((a, b) => a + (b.checked ? q.rubric[+b.dataset.i].pts : 0), 0);
+    boxes.forEach(b => b.addEventListener('change', () => { $('#pscore').textContent = got() + ' / ' + q.marks; }));
+    $('#psave').addEventListener('click', () => {
+      const miss = [...new Set(boxes.filter(b => !b.checked).map(b => q.rubric[+b.dataset.i].skill))];
+      const hist = U.store.get('papers', []);
+      hist.push({ id: q.id, date: Date.now(), got: got(), marks: q.marks, miss, secs: info.secs, timed: info.timed });
+      U.store.set('papers', hist);
+      boxes.forEach(b => { b.disabled = true; });
+      $('#psave').disabled = true;
+      $('#psaved').textContent = t('paperSaved', Math.round(info.secs / 60));
+      $('#ptype').disabled = false; $('#ptypenote').textContent = t('paperTypeLead');
+    });
+    $('#ptype').addEventListener('click', () => {
+      $('#ptype').disabled = true;
+      const out = $('#ptyped');
+      out.innerHTML = '<div id="plab"></div><div class="row"><button class="btn primary" id="pcheck" type="button">' + t('paperCheck') + '</button></div><div class="checks" aria-live="polite" id="pchecks"></div>';
+      const cfg = {}; q.tabs.forEach(k => { cfg[k] = q.starter[k] || ''; });
+      const L = lab($('#plab'), cfg, { tabs: q.tabs.slice(), height: 320 });
+      $('#pcheck').addEventListener('click', async () => {
+        const res = await PAPER.check(q, L.values(), frame());
+        const el = $('#pchecks');
+        renderChecks(el, q.rubric.map((r, i) => ({ d: ar ? r.ar : r.d, ok: res[i] })));
+        el.insertBefore(h(`<p class="muted small">${t('paperAuto', res.filter(Boolean).length, res.length)}</p>`), el.firstChild);
+      });
+    });
   }
 
   /* ----- Mock exam ----- */
@@ -1067,7 +1162,7 @@ echo "Welcome, local user " . $_SERVER['REMOTE_ADDR'];
     document.body.classList.remove('has-full');
     setMenu(false);
     const hsh = (location.hash || '#home').slice(1);
-    document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', hsh.startsWith(a.dataset.nav) || (a.dataset.nav === 'learn' && hsh.startsWith('lesson-'))));
+    document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', hsh.startsWith(a.dataset.nav) || (a.dataset.nav === 'learn' && hsh.startsWith('lesson-')) || (a.dataset.nav === 'practice' && hsh.startsWith('paper'))));
     if (hsh.startsWith('lesson-')) viewLesson(hsh.slice(7));
     else if (hsh === 'learn') viewLearn();
     else if (hsh === 'practice') viewPractice();
@@ -1076,6 +1171,8 @@ echo "Welcome, local user " . $_SERVER['REMOTE_ADDR'];
     else if (hsh === 'practice-exam') viewRandomQ();
     else if (hsh === 'practice-challenges') viewChallenges();
     else if (hsh === 'practice-playground') viewPlayground();
+    else if (hsh === 'paper') viewPaper();
+    else if (hsh.startsWith('paper-')) viewPaperQ(hsh.slice(6));
     else if (hsh === 'exam') viewExam();
     else if (hsh === 'guide') viewGuide();
     else if (hsh === 'php-lab') viewPhpLab();

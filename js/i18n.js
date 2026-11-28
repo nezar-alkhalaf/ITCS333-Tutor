@@ -66,6 +66,14 @@ const I18N = (() => {
       phpDb: (n, u, p) => `Database "${n}" (user "${u}", password "${p}"). The exam form new PDO("mysql:host=localhost;dbname=${n}", ...) works here: the sandbox answers it with these tables. They are reset on every Run.`,
       phpLink: h => `(link to ${h}: only this one page exists in the sandbox)`, phpDied: 'die() / exit stopped the script here',
       phpRedirect: u => `header Location: the browser would now go to ${u}`, phpCookieGone: 'deleted', phpCookieSession: 'until the browser closes',
+      ptPaper: 'Paper mode', paperLead: 'The real exam is written by hand: no editor, no autocomplete, no Run button. Each question here looks like the printed paper. Write your answer on paper with the timer running (or print it), then press "I finished writing", compare with the model answer and tick only the marks your paper really earns. After that you can type what you wrote and let the site check it.',
+      paperNone: 'No paper questions for this track yet. Choose another track at the top.', paperMarks: n => `${n} marks`, paperBest: 'Best', paperHist: 'Your paper attempts', paperQ: 'Question', paperLost: 'Lost marks on',
+      paperBack: '← All paper questions', paperTimer: m => `Timer (${m} min)`, paperPrint: 'Print (A4)', paperFinished: 'I finished writing',
+      paperHowTo: 'Write on paper, not on the screen. No hints, no starter code: just you and the question.', paperTimeUp: 'Time is up. Put the pen down and press "I finished writing".',
+      paperModel: 'Model answer', paperRubric: 'Marking rubric', paperRubricLead: 'Tick a row only if your paper has it exactly. Read the common mistake under each row: it is where most marks are lost.',
+      paperMistake: 'Common mistake', paperSave: 'Save my score', paperSaved: m => `Saved to your history (${m} min).`,
+      paperType: 'Type it to check', paperTypeLocked: 'Grade yourself first. Then you can type your paper answer and check it.', paperTypeLead: 'Type exactly what you wrote on paper (mistakes included), then check it. This does not change your saved score.',
+      paperCheck: 'Check what I typed', paperAuto: (n, k) => `What you typed passes ${n} of ${k} rubric rows.`,
       phpDays: d => `expires in ${d} day${d === 1 ? '' : 's'}`, phpSecs: s => `expires in ${s} s`, phpJar: 'Cookies in the browser now:', phpEmpty: '(the script printed nothing)'
     },
     ar: {
@@ -132,6 +140,14 @@ const I18N = (() => {
       phpDb: (n, u, p) => `قاعدة البيانات "${n}" (الـ user "${u}" والـ password "${p}"). صيغة الامتحان new PDO("mysql:host=localhost;dbname=${n}", ...) تشتغل هني: الـ sandbox يرد عليها بهالجداول. وترجع لأصلها مع كل Run.`,
       phpLink: h => `(رابط لـ ${h}: في الـ sandbox ما في إلا هالصفحة)`, phpDied: 'الـ die() / exit وقّف السكربت هني',
       phpRedirect: u => `header Location: الـ browser الحين بيروح لـ ${u}`, phpCookieGone: 'انمسح', phpCookieSession: 'لين يتسكر الـ browser',
+      ptPaper: 'وضع الورقة', paperLead: 'الامتحان الحقيقي ينكتب باليد: لا editor ولا autocomplete ولا زر Run. كل سؤال هني شكله مثل الورقة المطبوعة. اكتب جوابك على ورقة والتايمر شغّال (أو اطبعه)، بعدين اضغط "خلصت كتابة"، وقارن مع الجواب النموذجي، وصحّح بس الدرجات اللي ورقتك فعلًا تستاهلها. بعدها تقدر تكتب اللي كتبته والموقع يشيّك عليه.',
+      paperNone: 'ما في أسئلة ورقة لهالمسار للحين. اختار مسار ثاني من فوق.', paperMarks: n => `${n} درجات`, paperBest: 'الأحسن', paperHist: 'محاولاتك على الورق', paperQ: 'السؤال', paperLost: 'ضيّعت درجات في',
+      paperBack: '→ كل أسئلة الورقة', paperTimer: m => `التايمر (${m} دقيقة)`, paperPrint: 'اطبع (A4)', paperFinished: 'خلصت كتابة',
+      paperHowTo: 'اكتب على ورقة، مو على الشاشة. لا تلميحات ولا كود جاهز: بس أنت والسؤال.', paperTimeUp: 'خلص الوقت. نزّل القلم واضغط "خلصت كتابة".',
+      paperModel: 'الجواب النموذجي', paperRubric: 'جدول التصحيح', paperRubricLead: 'صحّح السطر بس إذا ورقتك فيها نفس الشي بالضبط. واقرا الغلط الشائع تحت كل سطر: هني تروح أغلب الدرجات.',
+      paperMistake: 'غلط شائع', paperSave: 'احفظ درجتي', paperSaved: m => `انحفظت في سجلك (${m} دقيقة).`,
+      paperType: 'اكتبه وشيّك عليه', paperTypeLocked: 'صحّح لنفسك أول. بعدين تقدر تكتب جواب الورقة وتشيّك عليه.', paperTypeLead: 'اكتب نفس اللي كتبته على الورقة بالضبط (حتى الأغلاط)، وبعدين شيّك عليه. هذا ما يغيّر درجتك المحفوظة.',
+      paperCheck: 'شيّك على اللي كتبته', paperAuto: (n, k) => `اللي كتبته يعدّي ${n} من ${k} سطور في جدول التصحيح.`,
       phpDays: d => `ينتهي بعد ${d} يوم`, phpSecs: s => `ينتهي بعد ${s} ثانية`, phpJar: 'الـ cookies اللي في الـ browser الحين:', phpEmpty: '(السكربت ما طبع شي)'
     }
   };
