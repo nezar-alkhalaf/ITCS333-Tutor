@@ -1,7 +1,8 @@
 // The CLAUDE.md checks, in one command (run from the repo root):
 //   node tools/check.js [--no-php] [--only=align,chal,exam,routes]
 // align: every lesson and question has its Arabic twin, item by item.
-// chal: every challenge model solution passes all its checks; no starter passes them all.
+// chal: every challenge model solution passes all its checks; no starter passes them all;
+//   and every challenge also passes through the Paper Mode path ("Try it on paper").
 // exam: mock midterm model = full marks and empty = 0; FINAL.selfTest; PAPER.selfTest.
 // routes: every route and every lesson step in English and Arabic, with no console errors.
 // It serves the site itself on a free port. Needs Playwright with Chromium.
@@ -105,6 +106,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     }, NOPHP);
     r.out.forEach(fail);
     console.log('challenges checked:', r.n);
+    const pl = await page.evaluate(async (NOPHP) => { const o = []; await PAPER.lessonSelfTest(o, NOPHP); return o; }, NOPHP);
+    pl.forEach(fail);
+    console.log('lesson challenges through Paper Mode checked');
   }
 
   if (want('exam')) {

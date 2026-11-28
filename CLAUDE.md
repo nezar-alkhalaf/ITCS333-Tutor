@@ -45,12 +45,12 @@ It is hosted on **GitHub Pages** from the `main` branch root. There is no server
 | `js/questions2.js` | Extra questions, each carrying its own `ar` field |
 | `js/exam.js` | `SCENARIOS` and `EXAM.PARTS` (spec, model, grade) for the mock midterm |
 | `js/exam-final.js` | `FINAL`: mock final parts (Q1 arrays/regex, Q2 PDO, Q3 state, Q4 short answers), scenarios, line-by-line PHP marking, `selfTest` |
-| `js/paper.js` | `PAPER`: Paper Mode questions (exam text, drawn picture, given code, reference box, model answer, rubric rows with a bilingual "Common mistake" note and an auto-check `t`), `PAPER.check`, `PAPER.selfTest`. Each question has a `slot` (q1 form, q2 CSS, q3 JS): the real-format mock (`#exam`, exam id `real`, 25 marks / 60 min) takes one question per slot. A rubric row without `t()` is a written answer (self-graded); its `fact()` is run on the model answer to prove it is true |
+| `js/paper.js` | `PAPER`: Paper Mode questions (exam text, drawn picture, given code, reference box, model answer, rubric rows with a bilingual "Common mistake" note and an auto-check `t`), `PAPER.check`, `PAPER.selfTest`. Each question has a `slot` (q1 form, q2 CSS, q3 JS): the real-format mock (`#exam`, exam id `real`, 25 marks / 60 min) takes one question per slot. A rubric row without `t()` is a written answer (self-graded); its `fact()` is run on the model answer to prove it is true. `PAPER.fromLesson(lesson)` turns a lesson's coding challenge into a paper question (route `#paper-lesson-<id>`, the "Try it on paper" button in each lesson): each check is one mark, any non-empty starter code is shown as "Given", and `PAPER.lessonSelfTest` runs every challenge through that path |
 | `js/questions3.js`, `questions4.js` | Final-part MCQs (web, async, php, db, state, security), each with its own `ar` |
 | `js/shortanswers.js` | `SHORT`: short-answer questions with model answers and key points (EN + AR) |
 | `js/content4.js` … `content9.js` (+ `content-ar4` … `ar9`) | Final-part modules: async, php, db, state, security, web |
 | `js/php-runner.js` | `PHPRUN`: PHP 8.4 in the browser (php-wasm + PDO SQLite, lazy, pinned). Fake requests, cookies, sessions, `mysql:` DSN mapped to SQLite. See the decision in `PLAN-FINAL.md` section 2 |
-| `js/app.js` | Hash router (`#home`, `#learn`, `#lesson-<id>`, `#practice*`, `#paper`, `#paper-<id>`, `#exam`, `#guide`, hidden `#php-lab`) and views: `lab()` (web, js and php modes), `quiz()`, `helpPanel()`, `challenge()` |
+| `js/app.js` | Hash router (`#home`, `#learn`, `#lesson-<id>`, `#practice*`, `#paper`, `#paper-<id>`, `#paper-lesson-<id>`, `#exam`, `#guide`, hidden `#php-lab`) and views: `lab()` (web, js and php modes), `quiz()`, `helpPanel()`, `challenge()` |
 
 ### Content schema (lesson)
 ```js

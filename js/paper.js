@@ -345,6 +345,12 @@ form.addEventListener('submit', function (event) {
 
   /* run the rubric's automatic checks on a typed answer; a row without t() (a written answer) gives null */
   async function check(q, values, frame) {
+    if (q.php) {
+      const code = values.php !== undefined ? values.php : (q.starter.php || '');
+      let rs = null;
+      try { rs = await PHPRUN.play(code, q.requests || [{}], { db: q.db, files: q.files }); rs.forEach(x => { x.doc = new DOMParser().parseFromString(x.html, 'text/html'); }); } catch (e) { rs = null; }
+      return q.rubric.map(row => { let ok = false; try { ok = !!rs && !!row.t(rs, code); } catch (e) { ok = false; } return ok; });
+    }
     const v = Object.assign({ html: '', css: '', js: '' }, q.starter, values);
     const extra = 'window.__exp={};' + (q.exports || []).map(n => 'try{window.__exp[' + JSON.stringify(n) + ']=' + n + '}catch(e){}').join(';');
     await U.run(v, frame, null, extra);
@@ -379,5 +385,33 @@ form.addEventListener('submit', function (event) {
     f.remove();
   }
 
-  return { QS, check, selfTest };
+  /* "Try it on paper": the coding challenge of a lesson as a paper question. The task, the given code (any non-empty
+     starter code is part of the task) and the model answer are the challenge's own; each of its checks is one mark.
+     No hints. Typed mode runs the same checks as the lesson. */
+  const noComments = c => (c || '').replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|\/\/.*$/gm, '').trim();
+  function fromLesson(L) {
+    const ch = L.challenge, st = ch.starter || {}, n = ch.checks.length;
+    return {
+      id: 'lesson-' + L.id, lesson: L.id, title: L.title, marks: n, min: Math.min(20, Math.max(5, Math.round(n * 2.5))),
+      text: ch.task, given: ['html', 'css', 'js', 'php'].filter(k => noComments(st[k])).map(k => ({ lang: k, code: st[k] })),
+      tabs: (ch.tabs || ['html']).slice(), starter: st, model: ch.solution || {}, mode: ch.mode,
+      php: ch.mode === 'php', requests: ch.requests, db: ch.db, files: ch.files, labExtra: ch.mode === 'php' ? { req: ch.req || (ch.requests || [])[0], db: ch.db, files: ch.files } : {},
+      exports: ch.exports, test: ch.test,
+      rubric: ch.checks.map(c => ({ pts: 1, skill: L.id, d: c.d, ar: c.d, t: c.t }))
+    };
+  }
+  /* every lesson challenge, through the paper path: the model answer passes every row */
+  async function lessonSelfTest(out, noPhp) {
+    const f = U.hiddenFrame();
+    for (const L of LESSONS) {
+      if (!L.challenge) continue;
+      if (L.challenge.mode === 'php' && noPhp) continue;
+      const q = fromLesson(L), m = await check(q, q.model, f);
+      m.forEach((ok, i) => { if (!ok) out.push('paper lesson ' + L.id + ' model fails row ' + i + ': ' + q.rubric[i].d); });
+      if (!q.given.length && !q.text) out.push('paper lesson ' + L.id + ': empty question');
+    }
+    f.remove();
+  }
+
+  return { QS, check, selfTest, fromLesson, lessonSelfTest };
 })();

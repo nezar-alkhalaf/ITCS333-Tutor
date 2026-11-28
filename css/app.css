@@ -499,3 +499,5 @@ html.theme-fade, html.theme-fade * { transition: background-color .35s ease, col
 
 .ptyped h3 { margin: 14px 0 6px; }
 .rq h3 { margin: 14px 0 6px; font-size: 1rem; }
+.paper-try { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; }
+.paper-try .small { flex: 1 1 260px; }

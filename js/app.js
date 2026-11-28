@@ -500,7 +500,7 @@ $user = $stmt->fetch();
         add('<h2>' + SN(7) + '</h2><p class="muted">' + t('recallLead') + '</p>');
         const qh = document.createElement('div'); body.appendChild(qh);
         quiz(qh, L.recall, { score: true, number: true, onDone: () => P.markDone(id) });
-        if (L.challenge) { add('<h3 style="margin-top:24px">' + t('codingChallenge') + '</h3>'); const ch = document.createElement('div'); body.appendChild(ch); challenge(ch, L.challenge, id); }
+        if (L.challenge) { add('<h3 style="margin-top:24px">' + t('codingChallenge') + '</h3>'); add(`<div class="paper-try"><a class="btn" href="#paper-lesson-${id}" data-paper-try>${t('paperTry')}</a><span class="muted small">${t('paperTryNote')}</span></div>`); body.querySelector('[data-paper-try]').addEventListener('click', () => P.step(id, 7)); const ch = document.createElement('div'); body.appendChild(ch); challenge(ch, L.challenge, id); }
         const next = list[idx + 1];
         add(`<div class="done-banner"><span>${next ? t('nextLessonBanner', esc(I18N.lesson(next).title)) : t(hasExam ? 'lastLesson' : 'lastLessonNoExam')}</span><a class="btn" href="#${next ? 'lesson-' + next.id : endHref}">${next ? t('goNext') : t(hasExam ? 'startMock' : 'backToLessons')}</a></div>`);
       }
@@ -750,11 +750,17 @@ $user = $stmt->fetch();
   /* ----- Paper Mode (js/paper.js): write on paper, then self-grade with the rubric ----- */
   const paperQs = () => PAPER.QS.filter(q => TRACKS.hasModule(track(), q.m));
   const skillName = s => s.replace(/-/g, ' ');
+  /* a paper question: a PAPER.QS entry, or "lesson-<id>" = that lesson's coding challenge on paper (B3) */
+  const paperQ = id => {
+    if (!id.startsWith('lesson-')) return PAPER.QS.find(x => x.id === id);
+    const L = LESSONS.find(l => l.id === id.slice(7));
+    return L && L.challenge ? PAPER.fromLesson(L) : null;
+  };
+  const paperTitle = id => { const q = id.startsWith('lesson-') ? { title: (LESSONS.find(l => l.id === id.slice(7)) || {}).title || id } : PAPER.QS.find(y => y.id === id); return q ? q.title : id; };
   function paperHistory(rows) {
     if (!rows.length) return '';
     return `<h2 style="margin-top:30px">${t('paperHist')}</h2><table class="history"><thead><tr><th>${t('thDate')}</th><th>${t('paperQ')}</th><th>${t('thTotal')}</th><th>${t('paperLost')}</th></tr></thead><tbody>${rows.slice(-10).reverse().map(x => {
-      const q = PAPER.QS.find(y => y.id === x.id) || { title: x.id };
-      return `<tr><td>${esc(new Date(x.date).toLocaleString())}</td><td>${esc(q.title)}</td><td><strong>${x.got}/${x.marks}</strong></td><td>${x.miss.length ? x.miss.map(s => `<span class="chip">${esc(skillName(s))}</span>`).join(' ') : '—'}</td></tr>`;
+      return `<tr><td>${esc(new Date(x.date).toLocaleString())}</td><td>${esc(paperTitle(x.id))}</td><td><strong>${x.got}/${x.marks}</strong></td><td>${x.miss.length ? x.miss.map(s => `<span class="chip">${esc(skillName(s))}</span>`).join(' ') : '—'}</td></tr>`;
     }).join('')}</tbody></table>`;
   }
   function viewPaper() {
@@ -770,16 +776,16 @@ $user = $stmt->fetch();
       ${I18N.isAr() && !quiet ? `<div class="note no-print" dir="rtl" lang="ar">${t('examEnglish')}</div>` : ''}
       <header class="paper-head"><span>ITCS333</span><strong>${esc(q.title)}</strong><span>[${q.marks} marks]</span></header>
       <div class="paper-text">${md(q.text)}</div>${pic}
-      ${q.given ? `<div class="paper-box"><div class="s-title">Given</div>${U.codeBlock(q.given.lang, q.given.code)}</div>` : ''}
+      ${[].concat(q.given || []).length ? `<div class="paper-box"><div class="s-title">Given</div>${[].concat(q.given).map(g => U.codeBlock(g.lang, g.code)).join('')}</div>` : ''}
       ${q.ref ? `<aside class="paper-box paper-ref"><div class="s-title">Reference</div><ul>${q.ref.map(r => `<li>${strip(r)}</li>`).join('')}</ul></aside>` : ''}
       <div class="write-space" style="--lines:${Math.max(12, q.marks * 3)}" aria-hidden="true"></div>
     </article>`;
   }
   function viewPaperQ(id) {
-    const q = PAPER.QS.find(x => x.id === id);
+    const q = paperQ(id);
     if (!q) { location.hash = 'paper'; return; }
     const start = Date.now();
-    app.innerHTML = `<div class="toolbar no-print" style="justify-content:space-between"><a class="btn ghost" href="#paper">${t('paperBack')}</a>
+    app.innerHTML = `<div class="toolbar no-print" style="justify-content:space-between"><a class="btn ghost" href="${q.lesson ? '#lesson-' + q.lesson : '#paper'}">${q.lesson ? t('paperBackLesson') : t('paperBack')}</a>
       <div class="row"><label class="switch"><input type="checkbox" id="ptimed" checked> ${t('paperTimer', q.min)}</label><span class="timer" id="timer" aria-live="off"></span>
       <button class="btn" id="pprint" type="button">${t('paperPrint')}</button><button class="btn primary" id="pdone" type="button">${t('paperFinished')}</button></div></div>
       <p class="muted small no-print">${t('paperHowTo')}</p>
@@ -812,7 +818,7 @@ $user = $stmt->fetch();
   const paperRubric = q => {
     const ar = I18N.isAr();
     return `<ol class="rubric">${q.rubric.map((r, i) => `<li><label class="rubric-row"><input type="checkbox" data-i="${i}"><span class="pts">${r.pts}</span><span>${strip(ar ? r.ar : r.d)}</span></label>
-      <div class="rubric-miss"><strong>${t('paperMistake')}:</strong> ${strip(ar ? r.missAr : r.miss)}</div></li>`).join('')}</ol>`;
+      ${r.miss ? `<div class="rubric-miss"><strong>${t('paperMistake')}:</strong> ${strip(ar ? r.missAr : r.miss)}</div>` : ''}</li>`).join('')}</ol>`;
   };
   const ticks = box => [...box.querySelectorAll('.rubric input')];
   const rubricScore = (q, box) => ticks(box).reduce((a, b) => a + (b.checked ? q.rubric[+b.dataset.i].pts : 0), 0);
@@ -826,7 +832,8 @@ $user = $stmt->fetch();
     open.addEventListener('click', () => {
       open.disabled = true;
       out.innerHTML = `<div data-lab></div><div class="row"><button class="btn primary" data-check type="button">${t('paperCheck')}</button></div><div class="checks" aria-live="polite" data-res></div>`;
-      const cfg = Object.assign({}, q.starter), fixed = {};
+      const cfg = Object.assign({}, q.starter, q.labExtra), fixed = {};
+      if (q.mode) cfg.mode = q.mode;
       q.tabs.forEach(k => { cfg[k] = q.starter[k] || ''; });
       Object.keys(q.starter).forEach(k => { if (!q.tabs.includes(k)) fixed[k] = q.starter[k]; });
       const L = lab($('[data-lab]', out), cfg, { tabs: q.tabs.slice(), fixed, height: 320 });
