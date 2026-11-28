@@ -826,6 +826,7 @@ $user = $stmt->fetch();
   const skillChips = miss => miss.length ? `${t('paperLost')}: ${[...new Set(miss)].map(sk => `<span class="chip">${esc(skillName(sk))}</span>`).join(' ')}` : t('paperFull');
   /* "Type it to check": locked until the student has graded their own paper */
   function paperTyped(q) {
+    if (q.noTyped) return { el: h('<div></div>'), unlock() {} };
     const ar = I18N.isAr();
     const el = h(`<div class="ptyped"><h3>${t('paperType')}</h3><p class="muted small" data-note>${t('paperTypeLocked')}</p><div class="row"><button class="btn" data-open type="button" disabled>${t('paperType')}</button></div><div data-out></div></div>`);
     const open = $('[data-open]', el), out = $('[data-out]', el);
@@ -868,20 +869,34 @@ $user = $stmt->fetch();
   }
 
   /* ----- Real-format mock (2026-27): Q1 form from a picture + Q2 CSS + Q3 JavaScript, 25 marks, 60 minutes ----- */
-  const realHistory = rows => rows.length ? `<h2 style="margin-top:30px">${t('attempts')}</h2><table class="history"><thead><tr><th>${t('thDate')}</th><th>Q1</th><th>Q2</th><th>Q3</th><th>${t('thTotal')}</th><th>${t('paperLost')}</th></tr></thead><tbody>${rows.slice(-10).reverse().map(x => `<tr><td>${esc(new Date(x.date).toLocaleString())}</td>${x.p.map((v, i) => `<td>${v}/${x.marks[i]}</td>`).join('')}<td><strong>${x.total}/${x.marks.reduce((a, b) => a + b, 0)}</strong></td><td>${x.miss.length ? x.miss.map(sk => `<span class="chip">${esc(skillName(sk))}</span>`).join(' ') : '—'}</td></tr>`).join('')}</tbody></table>` : '';
-  function viewReal(head) {
-    app.innerHTML = `${head}<h1>${t('realH')}</h1><p class="muted" style="max-width:70ch">${t('realLead')}</p>
+  const realHistory = rows => rows.length ? `<h2 style="margin-top:30px">${t('attempts')}</h2><table class="history"><thead><tr><th>${t('thDate')}</th>${rows[0].p.map((v, i) => `<th>Q${i + 1}</th>`).join('')}<th>${t('thTotal')}</th><th>${t('paperLost')}</th></tr></thead><tbody>${rows.slice(-10).reverse().map(x => `<tr><td>${esc(new Date(x.date).toLocaleString())}</td>${x.p.map((v, i) => `<td>${v}/${x.marks[i]}</td>`).join('')}<td><strong>${x.total}/${x.marks.reduce((a, b) => a + b, 0)}</strong></td><td>${x.miss.length ? x.miss.map(sk => `<span class="chip">${esc(skillName(sk))}</span>`).join(' ') : '—'}</td></tr>`).join('')}</tbody></table>` : '';
+  /* Two paper-format mocks share one flow. cfg: title(), key (history in localStorage), secs (null = the sum of the questions' minutes), qs() */
+  const slotQ = sl => { const pool = PAPER.QS.filter(q => q.slot === sl); return pool[Math.floor(Math.random() * pool.length)]; };
+  const pickOf = a => a[Math.floor(Math.random() * a.length)];
+  const PEXAM = {
+    real: { title: () => t('realH'), lead: () => t('realLead'), timer: () => t('timer60'), key: 'realExams', secs: null, qs: () => ['q1', 'q2', 'q3'].map(slotQ) },
+    finalpaper: {
+      title: () => t('finalPaperH'), lead: () => t('finalPaperLead'), timer: () => t('timer120'), key: 'finalPapers', secs: 7200,
+      /* Q1-Q3 as in the real-format mock, Q4-Q6 from the PHP parts of the typed mock final, Q7 two short answers */
+      qs: () => [...['q1', 'q2', 'q3'].map(slotQ), ...FINAL.PARTS.filter(p => p.kind === 'php').map((p, i) => PAPER.fromFinal(p, pickOf(p.scenarios), 4 + i)),
+        PAPER.fromShort(FINAL.shortIds(1 + Math.floor(Math.random() * 100000)), FINAL.PARTS.find(p => p.kind === 'short').marks, 7)]
+    }
+  };
+  function viewPaperExam(kind, head) {
+    const C = PEXAM[kind];
+    app.innerHTML = `${head}<h1>${C.title()}</h1><p class="muted" style="max-width:70ch">${C.lead()}</p>
       <div class="card" style="max-width:720px"><div class="toolbar" style="margin:0">
-        <label class="switch"><input type="checkbox" id="rtimed" checked> ${t('timer60')}</label>
+        <label class="switch"><input type="checkbox" id="rtimed" checked> ${C.timer()}</label>
         <button class="btn primary" id="rstart" type="button">${t('startExam')}</button></div></div>
-      ${realHistory(U.store.get('realExams', []))}`;
-    $('#rstart').addEventListener('click', () => realRun($('#rtimed').checked));
+      ${realHistory(U.store.get(C.key, []))}`;
+    $('#rstart').addEventListener('click', () => paperExamRun(kind, $('#rtimed').checked));
   }
-  function realRun(timed) {
-    /* one question per slot (q1, q2, q3); with more variants a slot picks one at random */
-    const qs = ['q1', 'q2', 'q3'].map(sl => { const pool = PAPER.QS.filter(q => q.slot === sl); return pool[Math.floor(Math.random() * pool.length)]; });
-    const total = qs.reduce((a, q) => a + q.min, 0) * 60, start = Date.now();
-    app.innerHTML = `<div class="toolbar no-print" style="justify-content:space-between"><h2 style="margin:0">${t('realH')}</h2>
+  const viewReal = head => viewPaperExam('real', head);
+  const viewFinalPaper = head => viewPaperExam('finalpaper', head);
+  function paperExamRun(kind, timed) {
+    const C = PEXAM[kind], qs = C.qs();
+    const total = C.secs || qs.reduce((a, q) => a + q.min, 0) * 60, start = Date.now();
+    app.innerHTML = `<div class="toolbar no-print" style="justify-content:space-between"><h2 style="margin:0">${C.title()}</h2>
       <div class="row">${timed ? '<span class="timer" id="timer" aria-live="off"></span>' : ''}<button class="btn" id="pprint" type="button">${t('paperPrint')}</button><button class="btn primary" id="pdone" type="button">${t('paperFinished')}</button></div></div>
       <p class="muted small no-print">${t('paperHowTo')}</p>
       <div class="note no-print" id="timeup" role="status" hidden>${t('paperTimeUp')}</div>
@@ -892,7 +907,7 @@ $user = $stmt->fetch();
       const tick = () => {
         const left = Math.max(0, total - Math.floor((Date.now() - start) / 1000));
         timer.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
-        timer.classList.toggle('low', left < 300);
+        timer.classList.toggle('low', left < total / 12);
         if (left === 0) { clearInterval(timerId); $('#timeup').hidden = false; }
       };
       clearInterval(timerId); timerId = setInterval(tick, 1000); tick();
@@ -900,14 +915,14 @@ $user = $stmt->fetch();
     $('#pprint').addEventListener('click', () => window.print());
     $('#pdone').addEventListener('click', () => {
       clearInterval(timerId); $('#pdone').disabled = true;
-      realMark(qs, $('#rmark'), { secs: Math.round((Date.now() - start) / 1000), timed });
+      realMark(qs, $('#rmark'), { secs: Math.round((Date.now() - start) / 1000), timed, kind });
       $('#rmark').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   }
   function realMark(qs, host, info) {
-    const marks = qs.map(q => q.marks), all = marks.reduce((a, b) => a + b, 0);
-    host.innerHTML = `<section class="paper-mark"><div class="result-head"><div class="big-score"><span id="rtotal">0</span><small> / ${all}</small></div><div><h2 style="margin:0">${t('realH')}</h2><p class="muted" style="margin:0" id="rparts"></p></div></div>
-      <p class="muted small">${t('paperRubricLead')}</p>
+    const C = PEXAM[info.kind], marks = qs.map(q => q.marks), all = marks.reduce((a, b) => a + b, 0);
+    host.innerHTML = `<section class="paper-mark"><div class="result-head"><div class="big-score"><span id="rtotal">0</span><small> / ${all}</small></div><div><h2 style="margin:0">${C.title()}</h2><p class="muted" style="margin:0" id="rparts"></p></div></div>
+      ${info.kind === 'finalpaper' ? `<div class="note">${t('finalEstimate')}</div>` : ''}<p class="muted small">${t('paperRubricLead')}</p>
       ${qs.map(q => `<div class="card rq" style="margin-bottom:18px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(q.title)}</h2><span class="score-pill">0 / ${q.marks}</span></div>
         <h3>${t('paperModel')}</h3>${paperModel(q)}<h3>${t('paperRubric')}</h3>${paperRubric(q)}<div data-typed></div></div>`).join('')}
       <div class="row"><button class="btn primary" id="rsave" type="button">${t('paperSave')}</button><span class="muted small" id="rsaved" role="status"></span></div>
@@ -923,9 +938,9 @@ $user = $stmt->fetch();
     host.addEventListener('change', e => { if (e.target.matches('.rubric input')) paint(); });
     paint();
     $('#rsave').addEventListener('click', () => {
-      const p = paint(), miss = [...new Set(qs.flatMap((q, i) => rubricMiss(q, boxes[i])))], hist = U.store.get('realExams', []);
+      const p = paint(), miss = [...new Set(qs.flatMap((q, i) => rubricMiss(q, boxes[i])))], hist = U.store.get(C.key, []);
       hist.push({ date: Date.now(), ids: qs.map(q => q.id), p, marks, total: p.reduce((a, b) => a + b, 0), miss, secs: info.secs, timed: info.timed });
-      U.store.set('realExams', hist);
+      U.store.set(C.key, hist);
       boxes.forEach(b => ticks(b).forEach(x => { x.disabled = true; }));
       $('#rsave').disabled = true; $('#rsaved').textContent = t('paperSaved', Math.round(info.secs / 60));
       const sk = $('#rskills'); sk.innerHTML = skillChips(miss); sk.hidden = false;
@@ -936,7 +951,7 @@ $user = $stmt->fetch();
   /* ----- Mock exam ----- */
   let timerId = null;
   /* Mock exams. id matches "exams" in js/tracks.js. view(head) draws the start page; random(host) draws one random question. */
-  const EXAMS = [{ id: 'final', name: () => t('mockFinalH'), view: viewFinal, random: randomFinal }, { id: 'real', name: () => t('realName'), view: viewReal }, { id: 'midterm', name: () => t('mockOldName'), view: viewMidterm, random: randomMidterm }];
+  const EXAMS = [{ id: 'finalpaper', name: () => t('finalPaperName'), view: viewFinalPaper }, { id: 'final', name: () => t('finalTypedName'), view: viewFinal, random: randomFinal }, { id: 'real', name: () => t('realName'), view: viewReal }, { id: 'midterm', name: () => t('mockOldName'), view: viewMidterm, random: randomMidterm }];
   function viewExam() {
     clearInterval(timerId);
     const list = EXAMS.filter(e => TRACKS.hasExam(track(), e.id));

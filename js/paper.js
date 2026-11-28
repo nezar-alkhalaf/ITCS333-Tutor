@@ -345,6 +345,7 @@ form.addEventListener('submit', function (event) {
 
   /* run the rubric's automatic checks on a typed answer; a row without t() (a written answer) gives null */
   async function check(q, values, frame) {
+    if (q.checkFn) return q.checkFn(values, frame);
     if (q.php) {
       const code = values.php !== undefined ? values.php : (q.starter.php || '');
       let rs = null;
@@ -413,5 +414,66 @@ form.addEventListener('submit', function (event) {
     f.remove();
   }
 
-  return { QS, check, selfTest, fromLesson, lessonSelfTest };
+  /* ---------- the mock final in the paper format: Q4-Q6 from the PHP parts of js/exam-final.js, Q7 from SHORT ----------
+     The rubric rows are the part's own line-by-line checks, and "type it to check" runs the same marker (FINAL.grade). */
+  const PHP_SKILLS = [
+    [/new PDO/, 'pdo-connect'], [/ERRMODE/, 'errmode'], [/catch|\btry\b/, 'try-catch'], [/placeholder|Prepares/, 'prepare'],
+    [/bindParam/, 'bindparam'], [/execute/, 'execute'], [/Fetches|fetch/, 'fetch'], [/injection|matching row/, 'result-html'],
+    [/session_start|Starts the session/, 'session-start'], [/expires/, 'cookie-expiry'], [/\?clear/, 'session-clear'],
+    [/delete|\?logout/, 'delete-cookie'], [/Sets the cookie/, 'setcookie'], [/#marks|#avg|#n\b|Average|courses/, 'session-table'],
+    [/First visit|After logout/, 'first-visit'], [/Second visit|Last visit/, 'read-cookie'], [/session|plain visit/i, 'session-array'], [/associative|array of|values match/, 'assoc-array'],
+    [/foreach/, 'foreach'], [/preg_match|list is exactly/, 'preg-match'], [/The .?if.? tests|#check/, 'if-condition'],
+    [/counter|#count/, 'counter'], [/<ul|<li>/, 'html-list'], [/warnings/, 'no-warnings']
+  ];
+  const phpSkill = (part, d) => { const x = d.replace(/\[\[|\]\]/g, ''), hit = PHP_SKILLS.find(([re]) => re.test(x)); return hit ? hit[1] : 'php-' + part.id; };
+  const FINAL_LABEL = { q1: 'PHP arrays and patterns', q2: 'PDO and prepared statements', q3: 'State: cookies and sessions' };
+  const FINAL_REF = {
+    q1: ['**Arrays:** [[foreach ($a as $k => $v)]] · [[count]] · [[$a[0]["key"]]]', '**Text and patterns:** [[preg_match(\'/…/\', $s)]] · [[explode]] · [[implode]] · [[trim]]', '**Output:** [[echo]] · [[isset]]'],
+    q2: ['**PDO:** [[new PDO($dsn, $user, $pass)]] · [[setAttribute]] · [[prepare]] · [[bindParam]] · [[execute]] · [[fetch]] · [[fetchAll]] · [[exec]] · [[query]]', '**Errors:** [[try]] · [[catch (PDOException $e)]] · [[$e->getMessage()]]', '**Form data:** [[$_POST]] · [[isset]]'],
+    q3: ['**Cookies:** [[setcookie(name, value, time() + seconds)]] · [[$_COOKIE]] · [[isset]] · [[date]]', '**Sessions:** [[session_start()]] · [[$_SESSION]] · [[unset]] · [[session_destroy()]]', '**Flow:** [[$_GET]] · [[exit]] / [[die]] · [[foreach]] · [[count]]']
+  };
+  function fromFinal(part, s, nr) {
+    const st = part.starter(s), given = st.php.replace(/<\?php|\?>/g, '').trim() ? [{ lang: 'php', code: st.php }] : [];
+    return {
+      id: 'final-' + part.id + '-' + (s.key || ''), title: 'Q' + nr + ' · ' + FINAL_LABEL[part.id], marks: part.marks, min: Math.round(part.marks * 2.4),
+      text: part.spec(s).replace(/^\*\*[^\n]*\n+/, '').replace(/^(\d+)\. /gm, '- **$1.** '), given, ref: FINAL_REF[part.id],
+      tabs: ['php'], starter: st, model: { php: part.model(s).php }, php: true, mode: 'php',
+      labExtra: { req: part.requests(s)[0], db: part.db ? part.db(s) : undefined },
+      checkFn: async values => (await FINAL.grade(part, s, values.php !== undefined ? values.php : st.php)).map(i => i.ok),
+      rubric: part.checks(s).map(c => ({ pts: c.pts, skill: phpSkill(part, c.d), d: c.d, ar: c.d }))
+    };
+  }
+  /* two short answers: each key point is a row; the student writes on paper only */
+  function fromShort(ids, marks, nr) {
+    const xs = ids.map(id => SHORT.find(x => x.id === id)), per = marks / xs.length;
+    return {
+      id: 'final-short-' + ids.join('+'), title: 'Q' + nr + ' · Short answers', marks, min: Math.round(marks * 2), noTyped: true,
+      text: 'Answer each question in a short paragraph (about five lines). Each question is worth ' + per + ' marks.\n\n' + xs.map((x, i) => '- **' + (i + 1) + '.** ' + x.q).join('\n'),
+      tabs: [], starter: {}, model: {},
+      modelNote: { en: xs.map((x, i) => '**' + (i + 1) + '.** ' + x.model).join('\n\n'), ar: xs.map((x, i) => '**' + (i + 1) + '.** ' + ((x.ar && x.ar.model) || x.model)).join('\n\n') },
+      rubric: xs.flatMap(x => x.points.map((pt, j) => ({ pts: per / x.points.length, skill: 'short-' + x.id.replace(/^sa-/, ''), d: pt, ar: (x.ar && x.ar.points && x.ar.points[j]) || pt })))
+    };
+  }
+  /* every PHP scenario and every short-answer pair, through the paper path */
+  async function finalSelfTest(out, noPhp) {
+    for (const part of FINAL.PARTS) {
+      if (part.kind === 'short') {
+        const q = fromShort(FINAL.shortIds(1), part.marks, 7), sum = q.rubric.reduce((a, r) => a + r.pts, 0);
+        if (Math.abs(sum - part.marks) > 1e-9) out.push('paper final short: rubric adds up to ' + sum + ', not ' + part.marks);
+        q.rubric.forEach((r, i) => { if (!r.d || !r.ar) out.push('paper final short row ' + i + ': no text'); });
+        continue;
+      }
+      if (noPhp) continue;
+      for (const s of part.scenarios) {
+        const q = fromFinal(part, s, 4), sum = q.rubric.reduce((a, r) => a + r.pts, 0);
+        if (sum !== q.marks) out.push('paper final ' + part.id + ' ' + s.key + ': rubric adds up to ' + sum + ', not ' + q.marks);
+        const m = await check(q, q.model, null);
+        m.forEach((ok, i) => { if (!ok) out.push('paper final ' + part.id + ' ' + s.key + ' model fails row ' + i + ': ' + q.rubric[i].d); });
+        const b = await check(q, {}, null);
+        b.forEach((ok, i) => { if (ok) out.push('paper final ' + part.id + ' ' + s.key + ' blank passes row ' + i + ': ' + q.rubric[i].d); });
+      }
+    }
+  }
+
+  return { QS, check, selfTest, fromLesson, lessonSelfTest, fromFinal, fromShort, finalSelfTest };
 })();
