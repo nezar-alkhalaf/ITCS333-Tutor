@@ -237,112 +237,6 @@ tbody tr:hover {
     ]
   });
 
-  /* ---------- Q3 style: JavaScript, a function and a submit handler (9 marks) ---------- */
-  const taskPage = `<form id="taskForm">
-  <label for="taskInput">New task</label>
-  <input type="text" id="taskInput">
-  <button type="submit">Add</button>
-</form>
-<ul id="taskList"></ul>
-<p id="taskCount">Tasks: 0</p>
-<script src="script.js"></script>`;
-  const taskModelJs = `function capitalizeAll(words) {
-  const result = [];
-  for (let i = 0; i < words.length; i++) {
-    const w = words[i];
-    result.push(w.slice(0, 1).toUpperCase() + w.slice(1));
-  }
-  return result;
-}
-
-const form = document.getElementById('taskForm');
-const input = document.getElementById('taskInput');
-const list = document.getElementById('taskList');
-const count = document.getElementById('taskCount');
-
-form.addEventListener('submit', function (event) {
-  event.preventDefault();
-  const text = input.value.trim();
-  if (text === '') {
-    return;
-  }
-  const li = document.createElement('li');
-  li.textContent = text;
-  list.appendChild(li);
-  count.textContent = 'Tasks: ' + list.children.length;
-  input.value = '';
-});`;
-  QS.push({
-    id: 'q3-tasks', slot: 'q3', m: 'events', kind: 'web', title: 'Q3 · JavaScript', marks: 9, min: 24,
-    text: `The page below is a to-do list. Its HTML is given; you write the JavaScript in **script.js**.
-
-**(a)** Write a function named **capitalizeAll** that receives an array of lower-case words, for example [[["ali", "sara"]]], and **returns a new array** in which every word starts with a capital letter: [[["Ali", "Sara"]]]. The original array must **not** change. (3 marks)
-
-**(b)** When the form is **submitted** (6 marks):
-1. Stop the browser from reloading the page.
-2. Read the text of the input and remove the spaces at both ends.
-3. If no text is left, do nothing more.
-4. Otherwise add a new [[<li>]] with that text to the list.
-5. Show the number of tasks in the paragraph, as [[Tasks: 2]]. Take the number from the list itself; do not keep a separate counter.
-6. Clear the input.`,
-    given: { lang: 'html', code: taskPage },
-    ref: ['**Methods:** [[document.getElementById]] · [[addEventListener]] · [[preventDefault]] · [[createElement]] · [[appendChild]]', '**Properties:** [[.value]] · [[.textContent]] · [[.children]] · [[.length]]', '**Strings and arrays:** [[trim]] · [[slice]] · [[toUpperCase]] · [[push]]'],
-    tabs: ['js'], starter: { html: taskPage }, exports: ['capitalizeAll'], model: { js: taskModelJs },
-    test: async (d, w) => {
-      const r = {}, form = d.getElementById('taskForm'), input = d.getElementById('taskInput'), list = d.getElementById('taskList');
-      const errs = []; w.addEventListener('error', e => errs.push(e.message));
-      const submit = v => { input.value = v; w.__subs.length = 0; form.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); return w.__subs[0]; };
-      r.prev1 = submit('  Buy milk  '); r.threw1 = errs.length > 0;
-      r.n1 = list.children.length; r.text1 = list.children[0] ? list.children[0].textContent : null; r.tag1 = list.children[0] ? list.children[0].tagName : null;
-      r.inputAfter = input.value; r.count1 = d.getElementById('taskCount').textContent.trim();
-      r.prevEmpty = submit(''); r.nEmpty = list.children.length;
-      submit('Call Sara'); r.n3 = list.children.length; r.count3 = d.getElementById('taskCount').textContent.trim();
-      try { const f = w.__exp.capitalizeAll, arr = ['ali', 'sara', 'omar'], copy = arr.slice(), res = f(arr); r.fnRes = res; r.fnOk = JSON.stringify(res) === JSON.stringify(['Ali', 'Sara', 'Omar']); r.fnSame = res === arr; r.fnKept = JSON.stringify(arr) === JSON.stringify(copy); } catch (e) { r.fnErr = e.message; }
-      return r;
-    },
-    rubric: [
-      { pts: 0.5, skill: 'new-array', d: '(a) Makes a **new** array and leaves the original unchanged: [[const result = [];]] (or [[map]]).', ar: '(a) يسوي array **جديد** ويخلي الأصلي ما يتغيّر: [[const result = [];]] (أو [[map]]).',
-        miss: 'Changing the original in place ([[words[i] = …]]) and returning it. The question says the original must not change.', missAr: 'تغيّر الـ array الأصلي مباشرة ([[words[i] = …]]) وترجّعه. السؤال يقول الأصلي ما يتغيّر.',
-        t: (d, w, s, r) => (/(const|let|var)\s+\w+\s*=\s*\[\s*\]/.test(s.js) || /\.map\s*\(/.test(s.js)) && r.fnSame !== true && r.fnKept !== false },
-      { pts: 0.5, skill: 'loop', d: '(a) A loop over the words: [[for]], [[for…of]], [[forEach]] or [[map]].', ar: '(a) loop على الكلمات: [[for]] أو [[for…of]] أو [[forEach]] أو [[map]].',
-        miss: 'Calling [[toUpperCase()]] on the array itself: it is a string method, so you need a loop (or [[map]]) to reach each word.', missAr: 'تنادي [[toUpperCase()]] على الـ array نفسه: هذي method حق الـ string، فتحتاج loop (أو [[map]]) توصل فيه لكل كلمة.',
-        t: (d, w, s) => /\b(for|while)\b|\.forEach\s*\(|\.map\s*\(/.test(s.js) },
-      { pts: 0.5, skill: 'capitalize-first', d: '(a) The first letter becomes a capital: [[w.slice(0, 1).toUpperCase()]].', ar: '(a) أول حرف يصير كابيتال: [[w.slice(0, 1).toUpperCase()]].',
-        miss: '[[word.toUpperCase()]] on the whole word gives "ALI". Take only the first letter with [[slice(0, 1)]] (or [[[0]]]).', missAr: 'الـ [[word.toUpperCase()]] على الكلمة كلها يعطي "ALI". خذ أول حرف بس بـ [[slice(0, 1)]] (أو [[[0]]]).',
-        t: (d, w, s, r) => /(slice|substring|substr)\s*\(\s*0\s*,\s*1\s*\)\s*\.toUpperCase\s*\(|\[\s*0\s*\]\s*\.toUpperCase\s*\(|charAt\s*\(\s*0\s*\)\s*\.toUpperCase\s*\(/.test(s.js) || r.fnOk === true },
-      { pts: 0.5, skill: 'capitalize-rest', d: '(a) The rest of the word is kept: [[+ w.slice(1)]].', ar: '(a) باقي الكلمة يبقى: [[+ w.slice(1)]].',
-        miss: 'Writing only [[w.slice(0, 1).toUpperCase()]] and forgetting [[+ w.slice(1)]]: the result is "A", the rest of the word is lost.', missAr: 'تكتب [[w.slice(0, 1).toUpperCase()]] بس وتنسى [[+ w.slice(1)]]: النتيجة "A" وباقي الكلمة يضيع.',
-        t: (d, w, s, r) => /(slice|substring|substr)\s*\(\s*1\s*\)/.test(s.js) || r.fnOk === true },
-      { pts: 0.5, skill: 'push', d: '(a) Each new word is added to the new array: [[result.push(…)]] (or [[map]]).', ar: '(a) كل كلمة جديدة تنضاف للـ array الجديد: [[result.push(…)]] (أو [[map]]).',
-        miss: 'Computing the capitalised word but never pushing it anywhere: the value is thrown away and the new array stays empty.', missAr: 'تحسب الكلمة بالكابيتال بس ما تسوي لها push في أي مكان: القيمة تروح والـ array الجديد يبقى فاضي.',
-        t: (d, w, s) => /\.push\s*\(|\.map\s*\(/.test(s.js) },
-      { pts: 0.5, skill: 'return-array', d: '(a) The function **returns** the new array, after the loop: [[return result;]].', ar: '(a) الـ function **ترجّع** الـ array الجديد، بعد الـ loop: [[return result;]].',
-        miss: '[[return]] inside the loop (it stops after the first word), or no [[return]] at all: the function gives [[undefined]].', missAr: 'الـ [[return]] داخل الـ loop (يوقف بعد أول كلمة)، أو ما في [[return]] أبد: الـ function ترجّع [[undefined]].',
-        t: (d, w, s, r) => Array.isArray(r.fnRes) && (r.fnRes.length === 3 || (r.fnRes.length === 0 && !/\.push\s*\(|\.map\s*\(/.test(s.js))) },
-      { pts: 1, skill: 'submit-listener', d: '(b) A **submit** listener on the form with an event parameter: [[form.addEventListener(\'submit\', function (event) {]].', ar: '(b) listener حق الـ **submit** على الـ form وفيه parameter للـ event: [[form.addEventListener(\'submit\', function (event) {]].',
-        miss: 'Listening for [[click]] on the button (the Enter key is missed), or leaving out the parameter: [[function () { event.preventDefault(); }]] works only by accident and loses the mark.', missAr: 'تسمع الـ [[click]] على الزر (ضغطة Enter تفوتك)، أو تنسى الـ parameter: [[function () { event.preventDefault(); }]] يشتغل بالصدفة بس وتخسر الدرجة.',
-        t: (d, w, s, r) => /addEventListener\(\s*['"]submit['"]\s*,\s*(function\s*\w*\s*\(\s*\w+|\(?\s*\w+\s*\)?\s*=>)/.test(s.js) },
-      { pts: 1, skill: 'prevent-default', d: '(b) [[event.preventDefault();]], with the brackets, so the page does not reload.', ar: '(b) [[event.preventDefault();]]، مع الأقواس، عشان الصفحة ما تسوي reload.',
-        miss: '[[event.preventDefault]] without [[()]] does nothing: the page reloads and the list disappears.', missAr: 'الـ [[event.preventDefault]] بدون [[()]] ما يسوي شي: الصفحة تسوي reload والقائمة تروح.',
-        t: (d, w, s) => /\.preventDefault\s*\(\s*\)/.test(s.js) },
-      { pts: 1, skill: 'trim', d: '(b) Reads [[input.value]] and cleans it with [[.trim()]]: "  Buy milk  " becomes "Buy milk".', ar: '(b) يقرا [[input.value]] وينظّفه بـ [[.trim()]]: "  Buy milk  " تصير "Buy milk".',
-        miss: 'Using [[input.value]] without [[trim()]] (a spaces-only text counts as a task), or [[input.value()]] with brackets: value is a property.', missAr: 'تستخدم [[input.value]] بدون [[trim()]] (نص كله مسافات ينحسب مهمة)، أو [[input.value()]] بأقواس: الـ value property.',
-        t: (d, w, s, r) => /\.value\b/.test(s.js) && /\.trim\s*\(/.test(s.js) && (r.n1 === 0 || r.text1 === 'Buy milk') },
-      { pts: 1, skill: 'empty-check', d: '(b) If the text is empty the handler stops with [[return]]: no [[<li>]] is added for "   ".', ar: '(b) إذا النص فاضي الـ handler يوقف بـ [[return]]: ما ينضاف [[<li>]] لـ "   ".',
-        miss: '[[if (text = \'\')]] with one [[=]] assigns instead of comparing. Testing the input element instead of its text, or no [[return]], still adds an empty [[<li>]].', missAr: 'الـ [[if (text = \'\')]] بعلامة [[=]] وحدة تسوي assign مو مقارنة. أو تفحص الـ input نفسه بدل النص، أو ما في [[return]]، فينضاف [[<li>]] فاضي.',
-        t: (d, w, s, r) => /\bif\s*\(/.test(s.js) && (r.n1 === 1 ? r.nEmpty === 1 : /\bif\s*\([^)]*(===?|!)[^)]*\)\s*\{?\s*return\b/.test(s.js)) },
-      { pts: 1, skill: 'create-li', d: '(b) A new [[<li>]] with [[createElement(\'li\')]], its [[textContent]] set, and [[appendChild]] to the list.', ar: '(b) [[<li>]] جديد بـ [[createElement(\'li\')]]، وتحط النص في [[textContent]]، وتسوي [[appendChild]] للقائمة.',
-        miss: '[[createElement(\'<li>\')]] with angle brackets, or creating the [[<li>]] and never calling [[appendChild]]: nothing shows on the page.', missAr: 'الـ [[createElement(\'<li>\')]] بأقواس الـ tag، أو تسوي الـ [[<li>]] وما تنادي [[appendChild]]: ما يطلع شي في الصفحة.',
-        t: (d, w, s, r) => /createElement\(\s*['"]li['"]\s*\)/.test(s.js) && /\.textContent\s*=/.test(s.js) && /appendChild\s*\(|\.append\s*\(/.test(s.js) && (r.n1 === 0 || (r.tag1 === 'LI' && /buy milk/i.test(r.text1))) },
-      { pts: 0.5, skill: 'count-children', d: '(b) The count comes from the list: [[\'Tasks: \' + list.children.length]] ("Tasks: 2" after two tasks).', ar: '(b) العدد يجي من القائمة نفسها: [[\'Tasks: \' + list.children.length]] ("Tasks: 2" بعد مهمتين).',
-        miss: 'Keeping your own counter that goes out of step, or [[list.children.length()]] with brackets: length is a property.', missAr: 'تحط counter خاص فيك يطلع غلط مع الوقت، أو [[list.children.length()]] بأقواس: الـ length property.',
-        t: (d, w, s, r) => /children\.length\b(?!\s*\()|childElementCount|querySelectorAll\([^)]*\)\.length\b(?!\s*\()|getElementsByTagName\([^)]*\)\.length\b(?!\s*\()/.test(s.js) && (r.n1 === 0 || (r.count1 === 'Tasks: ' + r.n1 && r.count3 === 'Tasks: ' + r.n3)) },
-      { pts: 0.5, skill: 'clear-input', d: '(b) The input is cleared after adding: [[input.value = \'\';]].', ar: '(b) الـ input ينمسح بعد الإضافة: [[input.value = \'\';]].',
-        miss: 'Clearing it before reading the text (the text is gone), or [[input.textContent = \'\']]: the text of an input is its [[value]].', missAr: 'تمسحه قبل ما تقرا النص (النص يروح)، أو [[input.textContent = \'\']]: نص الـ input هو الـ [[value]].',
-        t: (d, w, s, r) => /\.value\s*=\s*(''|"")/.test(s.js) && (r.inputAfter === '' || r.threw1 === true || r.n1 === 0) }
-    ]
-  });
-
   /* run the rubric's automatic checks on a typed answer; a row without t() (a written answer) gives null */
   async function check(q, values, frame) {
     if (q.checkFn) return q.checkFn(values, frame);
@@ -366,7 +260,8 @@ form.addEventListener('submit', function (event) {
   async function selfTest(out) {
     const f = U.hiddenFrame();
     ['q1', 'q2', 'q3'].forEach(sl => { if (!QS.some(q => q.slot === sl)) out.push('paper: no question for slot ' + sl); });
-    if (QS.filter(q => q.slot).length && ['q1', 'q2', 'q3'].reduce((a, sl) => a + QS.find(q => q.slot === sl).marks, 0) !== 25) out.push('paper: the real-format mock does not add up to 25 marks');
+    const SLOT_MARKS = { q1: 8, q2: 8, q3: 9 };   /* the real format: 8 + 8 + 9 = 25, whichever variant a slot picks */
+    QS.filter(q => q.slot).forEach(q => { if (q.marks !== SLOT_MARKS[q.slot]) out.push('paper ' + q.id + ': slot ' + q.slot + ' is worth ' + SLOT_MARKS[q.slot] + ' marks, not ' + q.marks); });
     for (const q of QS) {
       const sum = q.rubric.reduce((a, r) => a + r.pts, 0);
       if (sum !== q.marks) out.push('paper ' + q.id + ': rubric adds up to ' + sum + ', not ' + q.marks);

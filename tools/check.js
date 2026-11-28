@@ -4,7 +4,8 @@
 // chal: every challenge model solution passes all its checks; no starter passes them all;
 //   and every challenge also passes through the Paper Mode path ("Try it on paper").
 // exam: mock midterm model = full marks and empty = 0; FINAL.selfTest; PAPER.selfTest;
-//   and the 2-hour paper-format final (every PHP scenario through the paper path, the short-answer rubric).
+//   and the 2-hour paper-format final (every PHP scenario through the paper path, the short-answer rubric);
+//   and every drill made from every part (model = full marks, blank = 0).
 // routes: every route and every lesson step in English and Arabic, with no console errors.
 // It serves the site itself on a free port. Needs Playwright with Chromium.
 // If cdn.jsdelivr.net is blocked (some sandboxes), the pinned php-wasm packages are installed
@@ -128,6 +129,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
       if (!NOPHP) await FINAL.selfTest(out);
       if (typeof PAPER !== 'undefined') await PAPER.selfTest(out);
       if (typeof PAPER !== 'undefined') await PAPER.finalSelfTest(out, NOPHP);
+      if (typeof DRILLS !== 'undefined') await DRILLS.selfTest(out);
       return out;
     }, NOPHP);
     r.forEach(fail);

@@ -552,9 +552,9 @@ $user = $stmt->fetch();
   }
 
   /* ----- Practice ----- */
-  const PTABS = [['practice', 'ptQuiz'], ['practice-short', 'ptShort'], ['practice-puzzles', 'ptPuz'], ['practice-exam', 'ptRand'], ['practice-challenges', 'ptChal'], ['paper', 'ptPaper'], ['practice-playground', 'ptPlay']];
+  const PTABS = [['practice', 'ptQuiz'], ['practice-short', 'ptShort'], ['practice-puzzles', 'ptPuz'], ['practice-exam', 'ptRand'], ['practice-challenges', 'ptChal'], ['paper', 'ptPaper'], ['drills', 'ptDrills'], ['practice-playground', 'ptPlay']];
   /* a practice tab is offered when the current track has what it needs (it still opens by direct link) */
-  const PTAB_OK = { 'practice-short': T => SHORT.some(x => TRACKS.hasModule(T, x.m)), 'practice-puzzles': T => TRACKS.hasModule(T, PUZZLE_MODULE), 'practice-exam': T => EXAMS.some(e => e.random && TRACKS.hasExam(T, e.id)), paper: T => PAPER.QS.some(q => TRACKS.hasModule(T, q.m)) };
+  const PTAB_OK = { 'practice-short': T => SHORT.some(x => TRACKS.hasModule(T, x.m)), 'practice-puzzles': T => TRACKS.hasModule(T, PUZZLE_MODULE), 'practice-exam': T => EXAMS.some(e => e.random && TRACKS.hasExam(T, e.id)), paper: T => PAPER.QS.some(q => TRACKS.hasModule(T, q.m)), drills: T => TRACKS.hasModule(T, 'events') };
   function practiceShell(active) {
     const T = track(), tabs = PTABS.filter(([k]) => k === active || !PTAB_OK[k] || PTAB_OK[k](T));
     app.innerHTML = `<h1>${t('practiceH')}</h1><div class="toolbar"><div class="seg" role="group" aria-label="Practice type">${tabs.map(([k, n]) => `<button type="button" aria-pressed="${k === active}" data-k="${k}">${t(n)}</button>`).join('')}</div></div><div id="pbody"></div>`;
@@ -752,6 +752,7 @@ $user = $stmt->fetch();
   const skillName = s => s.replace(/-/g, ' ');
   /* a paper question: a PAPER.QS entry, or "lesson-<id>" = that lesson's coding challenge on paper (B3) */
   const paperQ = id => {
+    if (id.startsWith('drill-')) { const dr = DRILLS.byId(id.slice(6)); return dr ? dr.make() : null; }
     if (!id.startsWith('lesson-')) return PAPER.QS.find(x => x.id === id);
     const L = LESSONS.find(l => l.id === id.slice(7));
     return L && L.challenge ? PAPER.fromLesson(L) : null;
@@ -785,7 +786,7 @@ $user = $stmt->fetch();
     const q = paperQ(id);
     if (!q) { location.hash = 'paper'; return; }
     const start = Date.now();
-    app.innerHTML = `<div class="toolbar no-print" style="justify-content:space-between"><a class="btn ghost" href="${q.lesson ? '#lesson-' + q.lesson : '#paper'}">${q.lesson ? t('paperBackLesson') : t('paperBack')}</a>
+    app.innerHTML = `<div class="toolbar no-print" style="justify-content:space-between"><a class="btn ghost" href="${q.lesson ? '#lesson-' + q.lesson : q.drill ? '#drills' : '#paper'}">${q.lesson ? t('paperBackLesson') : q.drill ? t('drillBack') : t('paperBack')}</a>
       <div class="row"><label class="switch"><input type="checkbox" id="ptimed" checked> ${t('paperTimer', q.min)}</label><span class="timer" id="timer" aria-live="off"></span>
       <button class="btn" id="pprint" type="button">${t('paperPrint')}</button><button class="btn primary" id="pdone" type="button">${t('paperFinished')}</button></div></div>
       <p class="muted small no-print">${t('paperHowTo')}</p>
@@ -857,15 +858,31 @@ $user = $stmt->fetch();
     $('#ptypedhost', sec).appendChild(typed.el);
     sec.addEventListener('change', e => { if (e.target.matches('.rubric input')) $('#pscore').textContent = rubricScore(q, sec) + ' / ' + q.marks; });
     $('#psave').addEventListener('click', () => {
-      const miss = [...new Set(rubricMiss(q, sec))], hist = U.store.get('papers', []);
-      hist.push({ id: q.id, date: Date.now(), got: rubricScore(q, sec), marks: q.marks, miss, secs: info.secs, timed: info.timed });
-      U.store.set('papers', hist);
+      const miss = [...new Set(rubricMiss(q, sec))], key = q.drill ? 'drills' : 'papers', hist = U.store.get(key, []), got = rubricScore(q, sec);
+      const row = { id: q.id, date: Date.now(), got, marks: q.marks, miss, secs: info.secs, timed: info.timed };
+      if (q.drill) { row.drill = q.drill; row.clean = got === q.marks; }
+      hist.push(row); U.store.set(key, hist);
       ticks(sec).forEach(b => { b.disabled = true; });
       $('#psave').disabled = true;
       $('#psaved').textContent = t('paperSaved', Math.round(info.secs / 60));
-      const sk = $('#pskills'); sk.innerHTML = skillChips(miss); sk.hidden = false;
+      const sk = $('#pskills'); sk.innerHTML = skillChips(miss) + (q.drill ? drillNote(q, hist, row) : ''); sk.hidden = false;
       typed.unlock();
     });
+  }
+
+  /* ----- Drills (js/drills.js) ----- */
+  const clock = secs => Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
+  const bestClean = (hist, id) => { const c = hist.filter(x => x.drill === id && x.clean); return c.length ? Math.min(...c.map(x => x.secs)) : null; };
+  function drillNote(q, hist, row) {
+    const best = bestClean(hist, q.drill);
+    return `<div class="note" style="margin-top:10px">${row.clean ? (row.secs < q.min * 60 ? t('drillReached', q.min) : t('drillClean', clock(row.secs))) : t('drillMistakes')} ${best === null ? '' : t('drillBest') + ': <strong>' + clock(best) + '</strong>.'} <a href="#drill-${q.drill}">${t('drillAnother')}</a></div>`;
+  }
+  function viewDrills() {
+    const host = practiceShell('drills'), hist = U.store.get('drills', []);
+    host.innerHTML = `<p class="muted" style="max-width:70ch">${t('drillsLead')}</p><div class="lesson-list">${DRILLS.list.map(dr => {
+      const mine = hist.filter(x => x.drill === dr.id), best = bestClean(hist, dr.id), tr = k => dr[k][I18N.isAr() ? 'ar' : 'en'];
+      return `<a class="lesson-link" href="#drill-${dr.id}"><span class="t">${dr.n}. ${esc(tr('title'))}<span class="muted small" style="display:block;font-weight:400">${esc(tr('blurb'))}</span></span><span class="row" style="gap:6px"><span class="chip">${dr.min} ${t('min')}</span>${best === null ? `<span class="chip">${t('drillNone')}</span>` : `<span class="chip done">${t('drillBest')} ${clock(best)}</span>`}<span class="chip">${t('drillRuns', mine.length)}</span></span></a>`;
+    }).join('')}</div>` + (hist.length ? `<h2 style="margin-top:30px">${t('attempts')}</h2><table class="history"><thead><tr><th>${t('thDate')}</th><th>${t('paperQ')}</th><th>${t('drillTime')}</th><th>${t('thTotal')}</th><th>${t('paperLost')}</th></tr></thead><tbody>${hist.slice(-10).reverse().map(x => `<tr><td>${esc(new Date(x.date).toLocaleString())}</td><td>${esc(DRILLS.byId(x.drill) ? DRILLS.byId(x.drill).title.en : x.drill)}</td><td>${clock(x.secs)}</td><td><strong>${x.got}/${x.marks}</strong>${x.clean ? ' ✓' : ''}</td><td>${x.miss.length ? x.miss.map(sk => `<span class="chip">${esc(skillName(sk))}</span>`).join(' ') : '—'}</td></tr>`).join('')}</tbody></table>` : '');
   }
 
   /* ----- Real-format mock (2026-27): Q1 form from a picture + Q2 CSS + Q3 JavaScript, 25 marks, 60 minutes ----- */
@@ -1268,7 +1285,7 @@ echo "Welcome, local user " . $_SERVER['REMOTE_ADDR'];
     document.body.classList.remove('has-full');
     setMenu(false);
     const hsh = (location.hash || '#home').slice(1);
-    document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', hsh.startsWith(a.dataset.nav) || (a.dataset.nav === 'learn' && hsh.startsWith('lesson-')) || (a.dataset.nav === 'practice' && hsh.startsWith('paper'))));
+    document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', hsh.startsWith(a.dataset.nav) || (a.dataset.nav === 'learn' && hsh.startsWith('lesson-')) || (a.dataset.nav === 'practice' && (hsh.startsWith('paper') || hsh.startsWith('drill')))));
     if (hsh.startsWith('lesson-')) viewLesson(hsh.slice(7));
     else if (hsh === 'learn') viewLearn();
     else if (hsh === 'practice') viewPractice();
@@ -1279,6 +1296,8 @@ echo "Welcome, local user " . $_SERVER['REMOTE_ADDR'];
     else if (hsh === 'practice-playground') viewPlayground();
     else if (hsh === 'paper') viewPaper();
     else if (hsh.startsWith('paper-')) viewPaperQ(hsh.slice(6));
+    else if (hsh === 'drills') viewDrills();
+    else if (hsh.startsWith('drill-')) viewPaperQ(hsh);
     else if (hsh === 'exam') viewExam();
     else if (hsh === 'guide') viewGuide();
     else if (hsh === 'php-lab') viewPhpLab();

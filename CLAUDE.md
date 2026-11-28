@@ -32,7 +32,7 @@ It is hosted on **GitHub Pages** from the `main` branch root. There is no server
 ## Architecture (vanilla JS)
 | File | Role |
 |---|---|
-| `index.html` | Shell. Script order matters: util, i18n, tracks, content*, content-ar*, questions*, exam, app |
+| `index.html` | Shell. Script order matters: util, i18n, tracks, content*, content-ar*, questions*, exam, paper, paper-q3, drills, app |
 | `css/app.css` | Design tokens (cobalt accent `#2346D8`), light/dark, RTL, lesson grid with resizable sidebar |
 | `js/util.js` | `U.md` (paragraphs, `- ` / `1. ` lists, `[[inline code]]`, `**bold**`), `U.hl` highlight, `U.codeBlock`, `U.editor` (textarea over highlighted pre), `U.run` (sandboxed iframe via srcdoc), `U.hiddenFrame`, `U.store` (localStorage) |
 | `js/i18n.js` | UI strings `S.en` / `S.ar`, `I18N.t()`, `I18N.lesson(L)` merges `LESSONS_AR`, `I18N.question(q,i)` merges `QUESTIONS_AR` |
@@ -46,11 +46,13 @@ It is hosted on **GitHub Pages** from the `main` branch root. There is no server
 | `js/exam.js` | `SCENARIOS` and `EXAM.PARTS` (spec, model, grade) for the mock midterm |
 | `js/exam-final.js` | `FINAL`: mock final parts (Q1 arrays/regex, Q2 PDO, Q3 state, Q4 short answers), scenarios, line-by-line PHP marking, `selfTest` |
 | `js/paper.js` | `PAPER`: Paper Mode questions (exam text, drawn picture, given code, reference box, model answer, rubric rows with a bilingual "Common mistake" note and an auto-check `t`), `PAPER.check`, `PAPER.selfTest`. Each question has a `slot` (q1 form, q2 CSS, q3 JS): the real-format mock (`#exam`, exam id `real`, 25 marks / 60 min) takes one question per slot. A rubric row without `t()` is a written answer (self-graded); its `fact()` is run on the model answer to prove it is true. `PAPER.fromLesson(lesson)` turns a lesson's coding challenge into a paper question (route `#paper-lesson-<id>`, the "Try it on paper" button in each lesson): each check is one mark, any non-empty starter code is shown as "Given", and `PAPER.lessonSelfTest` runs every challenge through that path. The 2-hour paper-format mock final (exam id `finalpaper`, 7 questions) takes Q1-Q3 from the slots, Q4-Q6 from the PHP parts of `exam-final.js` via `PAPER.fromFinal` (rubric rows = that part's own line-by-line checks, typed mode = `FINAL.grade`) and Q7 from `SHORT` via `PAPER.fromShort`; `PAPER.finalSelfTest` checks all of it. Its marks for Q4-Q7 are an estimate (said in the UI) |
+| `js/paper-q3.js` | Q3 of the real-format papers = (a) a function (3) + (b) an event handler (6). 7 function parts (`PAPER.FN`: capitalize, count longer than N, reverse each word, drop empty, add "!", total, longest) and 5 handler parts (`PAPER.HANDLERS`: submit → `<li>`, submit → `<tr>`, toggle a class, delegation remove, running total); each part carries its model, its test and its rubric rows (bilingual "Common mistake"). A row judges only its own lines (function rows see the function's source, handler rows the rest). 7 variants = pairs of parts, registered in `PAPER.QS` with slot `q3` (every variant of a slot has the same marks: 8 / 8 / 9) |
+| `js/drills.js` | `DRILLS` (`#drills`, `#drill-<id>`): one pattern in 3-5 minutes, built from the parts of `paper-q3.js` (drill 1 submit handler, drill 4 array/string function), random each time, results and best clean time in `wdl:drills`; `DRILLS.selfTest` |
 | `js/questions3.js`, `questions4.js` | Final-part MCQs (web, async, php, db, state, security), each with its own `ar` |
 | `js/shortanswers.js` | `SHORT`: short-answer questions with model answers and key points (EN + AR) |
 | `js/content4.js` … `content9.js` (+ `content-ar4` … `ar9`) | Final-part modules: async, php, db, state, security, web |
 | `js/php-runner.js` | `PHPRUN`: PHP 8.4 in the browser (php-wasm + PDO SQLite, lazy, pinned). Fake requests, cookies, sessions, `mysql:` DSN mapped to SQLite. See the decision in `PLAN-FINAL.md` section 2 |
-| `js/app.js` | Hash router (`#home`, `#learn`, `#lesson-<id>`, `#practice*`, `#paper`, `#paper-<id>`, `#paper-lesson-<id>`, `#exam`, `#guide`, hidden `#php-lab`) and views: `lab()` (web, js and php modes), `quiz()`, `helpPanel()`, `challenge()` |
+| `js/app.js` | Hash router (`#home`, `#learn`, `#lesson-<id>`, `#practice*`, `#paper`, `#paper-<id>`, `#paper-lesson-<id>`, `#drills`, `#drill-<id>`, `#exam`, `#guide`, hidden `#php-lab`) and views: `lab()` (web, js and php modes), `quiz()`, `helpPanel()`, `challenge()` |
 
 ### Content schema (lesson)
 ```js

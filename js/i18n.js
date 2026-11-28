@@ -81,6 +81,9 @@ const I18N = (() => {
       finalPaperName: 'Mock final, paper format (2 h)', finalTypedName: 'Mock final, typed', finalPaperH: 'Mock final in the paper format',
       finalPaperLead: 'The final covers the whole course and, according to the instructor, follows the style and difficulty of the 2026-27 midterm: handwritten, built from a picture, a given page or a scenario, with reference boxes. This mock has seven questions in 2 hours: <strong>Q1 HTML form</strong>, <strong>Q2 CSS</strong> and <strong>Q3 JavaScript</strong> (as in the midterm), then <strong>Q4 PHP arrays and patterns</strong>, <strong>Q5 PDO with a prepared statement</strong>, <strong>Q6 cookies and sessions</strong> and <strong>Q7 two short answers</strong>. Write on paper with the timer running (or print it), then mark yourself with the rubric. Afterwards you can type a code answer to check it: the PHP questions run in your browser and are marked line by line.',
       finalEstimate: 'The marks of Q4 to Q7 are an estimate: the real split of the final is not known yet. Use the total to compare your own attempts, not as a prediction.',
+      ptDrills: 'Drills', drillsLead: 'Short drills of one pattern, written on paper and self-graded with a mini rubric. Each one is a new random version. The goal of a drill: finish under its time with zero mistakes. Your best clean time is saved.', drillBack: '← All drills',
+      drillBest: 'Best clean time', drillNone: 'No clean run yet', drillRuns: n => `${n} run${n === 1 ? '' : 's'}`, drillTime: 'Time', drillAnother: 'Another one',
+      drillReached: m => `Goal reached: under ${m} minutes with zero mistakes.`, drillClean: c => `Zero mistakes in ${c}, but over the time goal: do it again, faster.`, drillMistakes: 'Not clean yet: read the mistakes above and do another one.',
       phpDays: d => `expires in ${d} day${d === 1 ? '' : 's'}`, phpSecs: s => `expires in ${s} s`, phpJar: 'Cookies in the browser now:', phpEmpty: '(the script printed nothing)'
     },
     ar: {
@@ -162,6 +165,9 @@ const I18N = (() => {
       finalPaperName: 'فاينل تجريبي، شكل الورقة (ساعتين)', finalTypedName: 'فاينل تجريبي بالكتابة', finalPaperH: 'فاينل تجريبي بشكل الورقة',
       finalPaperLead: 'الفاينل يغطي المادة كاملة، وحسب الدكتور بنفس أسلوب ومستوى ميد 2026-27: بخط اليد، ومبني على صورة أو صفحة معطاة أو سيناريو، مع reference boxes. هالامتحان فيه سبعة أسئلة في ساعتين: <strong>Q1 HTML form</strong> و <strong>Q2 CSS</strong> و <strong>Q3 JavaScript</strong> (مثل الميد)، وبعدين <strong>Q4 PHP arrays و patterns</strong> و <strong>Q5 PDO مع prepared statement</strong> و <strong>Q6 cookies و sessions</strong> و <strong>Q7 جوابين قصيرين</strong>. اكتب على ورقة والتايمر شغّال (أو اطبعها)، وبعدين صحّح لنفسك بجدول التصحيح. وبعدها تقدر تكتب جواب كود وتشيّك عليه: أسئلة الـ PHP تشتغل في المتصفح وتنتصحح سطر بسطر.',
       finalEstimate: 'درجات Q4 لين Q7 تقديرية: التوزيع الحقيقي للفاينل مو معروف للحين. استخدم المجموع عشان تقارن محاولاتك ببعض، مو كتوقع.',
+      ptDrills: 'تمارين سريعة', drillsLead: 'تمارين قصيرة على نمط واحد، تنكتب على الورق وتتصحح بجدول تصحيح صغير. كل مرة نسخة عشوائية جديدة. هدف التمرين: تخلصه قبل الوقت بدون أي غلط. وأحسن وقت نظيف ينحفظ.', drillBack: '→ كل التمارين',
+      drillBest: 'أحسن وقت نظيف', drillNone: 'ما في محاولة نظيفة', drillRuns: n => `${n} محاولة`, drillTime: 'الوقت', drillAnother: 'واحد ثاني',
+      drillReached: m => `وصلت للهدف: أقل من ${m} دقايق بدون أي غلط.`, drillClean: c => `بدون أغلاط في ${c}، بس فوق وقت الهدف: عيده بسرعة أكثر.`, drillMistakes: 'للحين مو نظيف: اقرا الأغلاط فوق وسوّ واحد ثاني.',
       phpDays: d => `ينتهي بعد ${d} يوم`, phpSecs: s => `ينتهي بعد ${s} ثانية`, phpJar: 'الـ cookies اللي في الـ browser الحين:', phpEmpty: '(السكربت ما طبع شي)'
     }
   };
