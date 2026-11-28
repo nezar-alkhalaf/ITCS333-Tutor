@@ -160,7 +160,7 @@ LESSONS_AR['js-json-strings'] = {
 - [[value.length]] ← عدد الحروف ("123" ← 3). وهو property، يعني بدون ().
 - [[parseInt("123.33")]] ← 123 (رقم صحيح).
 - [[parseFloat("123.33")]] ← 123.33.
-- الاثنين يرجّعون [[NaN]] (يعني Not a Number) إذا النص مو رقم: [[parseFloat("abc")]] ← NaN.`,
+- الاثنين يقرون الرقم اللي في **بداية** النص ويوقفون عند أول حرف مو جزء منه ([[parseInt("12px")]] ← 12). ويرجّعون [[NaN]] (يعني Not a Number) إذا النص ما يبدأ برقم: [[parseFloat("abc")]] ← NaN.`,
   deeper: [
     { task: 'أضف key اسمه "city" للـ JSON text وسوّ له parse مرة ثانية. بعدين جرّب [[parseInt("12px")]] و [[parseFloat("abc")]].' },
     `في Exercise 4 من النوتات، البيانات الصحيحة تنعرض كـ JSON: [[output.textContent = JSON.stringify(data)]].`
@@ -169,7 +169,7 @@ LESSONS_AR['js-json-strings'] = {
     'الـ JSON نص، والـ keys والـ strings فيه تنكتب بعلامات تنصيص مزدوجة.',
     'JSON.parse(string) ← object، و JSON.stringify(object) ← string.',
     'الـ trim() يشيل المسافات اللي على الأطراف، والـ length هو property (بدون أقواس).',
-    'الـ parseInt ← رقم صحيح، والـ parseFloat ← يخلي الكسور، والاثنين يعطون NaN إذا النص مو رقم.',
+    'الـ parseInt ← رقم صحيح، والـ parseFloat ← يخلي الكسور، والاثنين يعطون NaN إذا النص ما يبدأ برقم.',
     'الـ Number("12px") يعطي NaN، بس الـ parseInt("12px") يعطي 12.'
   ],
   exam: [
@@ -265,7 +265,7 @@ LESSONS_AR['events-ways'] = {
 - **2 · arrow function**: [[btn.addEventListener('click', () => { … })]] أو [[(e) => { … }]]. مختصرة.
 - **3 · named function**: [[function printLog(e) { … }]] وبعدين [[btn.addEventListener('click', printLog)]]. **بدون ()**. والنوتات تقول: "Always use method 3e, it is much more organised."
 
-**تشيل listener**: [[btn.removeEventListener('click', printLog)]]. يشتغل بس مع function لها اسم.
+**تشيل listener**: [[btn.removeEventListener('click', printLog)]]. لازم تعطيه **نفس** الـ function اللي ضفتها، فاستخدم function لها اسم. والـ arrow أو الـ anonymous function إذا كتبتها مرة ثانية تصير function جديدة ومختلفة.
 
 **تفاصيل الـ event**
 - [[event.target]] ← العنصر.
@@ -283,7 +283,7 @@ LESSONS_AR['events-ways'] = {
     'الـ el.onclick = function () {…} يقبل handler واحد بس.',
     'الـ addEventListener: (1) function(event)، (2) arrow، (3) function لها اسم (ترسلها بدون ()).',
     'النوتات تنصح بـ 3e: function لها اسم وتستقبل الـ event.',
-    'الـ removeEventListener يحتاج نفس الـ function اللي لها اسم.',
+    'الـ removeEventListener يحتاج نفس المرجع (reference) حق الـ function (فاستخدم function لها اسم).',
     'الـ e.target و e.key و e.ctrlKey و e.clientX و e.clientY.'
   ],
   exam: [
@@ -301,7 +301,7 @@ LESSONS_AR['events-ways'] = {
   ],
   recall: [
     { q: 'أي شكل للـ event listeners تنصح فيه النوتات؟', o: ['onclick inline في الـ HTML', 'el.onclick = …', 'function لها اسم وتستقبل الـ event (3e)', 'arrow function دايمًا'], why: '"Always use method (3e). It is much more organised."' },
-    { q: 'متى يقدر [[removeEventListener]] يشيل listener؟', o: ['دايمًا', 'بس إذا أرسلت نفس الـ function اللي لها اسم', 'بس للـ click', 'أبد'], why: 'يحتاج نفس المرجع حق الـ function.' },
+    { q: 'متى يقدر [[removeEventListener]] يشيل listener؟', o: ['دايمًا', 'بس إذا أرسلت نفس الـ function (مثلًا وحدة لها اسم)', 'بس للـ click', 'أبد'], why: 'يحتاج نفس المرجع حق الـ function.' },
     { q: 'أي event يصير لما **تشيل إصبعك** عن زر الماوس؟', o: ['mousedown', 'mouseup', 'mouseout', 'click بس'], why: 'الـ mouseup.' }
   ],
   challenge: `1. اكتب function **لها اسم** [[showTarget(e)]] تكتب [[e.target.id]] داخل **#out**، واربطها بـ **#btn** على **click** (طريقة 3e).

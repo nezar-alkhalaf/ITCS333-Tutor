@@ -7,7 +7,7 @@ LESSONS_AR['responsive'] = {
 - [[max-width]] ← للشاشات الصغيرة (تكتب الـ desktop أول، وبعدين تصلّح للشاشات الصغيرة).
 - [[min-width]] ← للشاشات الكبيرة (mobile-first: تكتب للجوال أول، وبعدين تضيف للشاشات الكبيرة).
 
-داخل الـ media query تكتب rules عادية. ولأنها مكتوبة **بعد** وتنطبق، فهي تغلب الـ rules اللي قبلها.`,
+داخل الـ media query تكتب rules عادية. وإذا لها **نفس الـ specificity** حق rule قبلها، تفوز لأنها مكتوبة **بعد** في الملف. (بس الـ rule اللي قبلها إذا كان أقوى specificity، يبقى هو اللي يفوز.)`,
   deeper: [
     { task: 'صغّر الـ preview بتصغير نافذة الـ browser (أو غيّر الـ query لـ max-width: 2000px عشان تجرّب). في الشاشات الصغيرة: خفِّ الصندوق B، وخلِّ عرض A و C 45%، والزوايا مدوّرة 15px.' },
     `**تلميح من الامتحان عن الـ pseudo-class.** سؤال 2022-23 قال "Box B should be turned off (hint: use CSS pseudo class)". إذا الصناديق أولاد لنفس الـ container، فالـ B هو الولد الثاني: [[.box:nth-child(2) { display: none; }]].`
@@ -15,7 +15,7 @@ LESSONS_AR['responsive'] = {
   points: [
     '[[@media (max-width: 600px) { … }]] = بس على الشاشات اللي عرضها 600px أو أقل.',
     'الـ min-width للـ mobile-first، والـ max-width للـ desktop-first.',
-    'الـ rules اللي داخلها تفوز لأنها مكتوبة بعد.',
+    'الـ rules اللي داخلها تفوز على الـ rules اللي قبلها إذا لهم نفس الـ specificity، لأنها مكتوبة بعد.',
     'دايمًا حط الـ viewport meta tag، وإلا الجوال يسوي zoom out.',
     'استخدم % و rem و Flexbox عشان الأحجام تتأقلم.'
   ],
@@ -263,7 +263,7 @@ LESSONS_AR['dom-change'] = {
   ],
   mistakes: [
     'في الـ inputs، اللي كتبه المستخدم يكون في .value.',
-    'الـ classList هو object فيه methods، وما في property اسمها .class.',
+    'ما في property اسمها .class (لأن class كلمة محجوزة في الـ JS). استخدم classList.add، أو className للـ attribute كامل.',
     'الشرطة (-) في الـ JS معناها ناقص، فاستخدم camelCase.'
   ],
   summary: [
@@ -439,8 +439,8 @@ LESSONS_AR['events-flow'] = {
 - [[window.addEventListener("load", …)]] ← ينتظر الصور والـ CSS بعد (أبطأ).
 
 الـ **Propagation** فيه مرحلتين:
-- **capturing**: من أبعد عنصر (الـ html) نزول لين الـ target،
-- **bubbling**: من الـ target رجوع لفوق لين الـ html. والـ listeners بشكل افتراضي تشتغل في مرحلة الـ bubbling.
+- **capturing**: من فوق (window ← document ← html) نزول لين الـ target،
+- **bubbling**: من الـ target رجوع لفوق عبر الآباء لين الـ html والـ document والـ window. والـ listeners بشكل افتراضي تشتغل في مرحلة الـ bubbling.
 
 الـ [[e.stopPropagation()]] يوقف الـ event إنه يطلع لفوق أكثر.
 
@@ -454,7 +454,7 @@ LESSONS_AR['events-flow'] = {
   points: [
     'الـ script في آخر الـ body، أو DOMContentLoaded، عشان تكون العناصر موجودة.',
     'الـ DOMContentLoaded = خلص الـ parsing حق الـ HTML، والـ load = كل شي ومنها الصور.',
-    'الـ Bubbling: من الـ target ← للآباء ← لين الـ html (وهي المرحلة الافتراضية).',
+    'الـ Bubbling: من الـ target ← للآباء ← لين الـ html ← والـ document (وهي المرحلة الافتراضية).',
     'الـ stopPropagation() يوقف الـ bubbling.',
     'الـ Delegation: listener واحد على الأب + تشيك على e.target.',
     'الـ nodeName والـ tagName يطلعون بحروف كبيرة: "IMG" و "TD" و "TR".'

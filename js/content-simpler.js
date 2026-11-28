@@ -7,12 +7,12 @@ const SIMPLER = {
 
 - [[<head>]] is the back of the card: details the machine reads (tab title, character set, phone setting, the CSS file). Nobody sees it on the page.
 - [[<body>]] is the front: everything the visitor sees.
-- The [[<script>]] goes at the **end** of the body, like signing a paper only after it is fully written.`,
+- The [[<script>]] usually goes at the **end** of the body, like signing a paper only after it is fully written. (The other way is [[defer]] in the head, in a later lesson.)`,
     ar: `الصفحة مثل بطاقة هوية في البوك.
 
 - الـ [[<head>]] هو ظهر البطاقة: معلومات يقراها الجهاز (عنوان التاب، ونوع الحروف، وإعداد الجوال، وملف الـ CSS). محد يشوفها في الصفحة.
 - الـ [[<body>]] هو وجه البطاقة: كل اللي يشوفه الزائر.
-- الـ [[<script>]] ينحط في **آخر** الـ body، مثل ما توقّع على ورقة بس بعد ما تخلص كتابتها.`
+- الـ [[<script>]] عادةً ينحط في **آخر** الـ body، مثل ما توقّع على ورقة بس بعد ما تخلص كتابتها. (والطريقة الثانية [[defer]] في الـ head، في درس بعدين.)`
   },
   'html-content': {
     en: `Think of a newspaper page.
@@ -20,7 +20,7 @@ const SIMPLER = {
 - Headings ([[<h1>]] to [[<h6>]]) are the headlines, from the biggest to the smallest.
 - [[<p>]] is a paragraph of the story.
 - [[<a href="...">]] is "continued on page 5": it sends you somewhere else.
-- [[<img src="..." alt="...">]] is the photo, and [[alt]] is its caption for someone who cannot see it.
+- [[<img src="..." alt="...">]] is the photo. [[alt]] is its **alternative text**: it is read aloud to someone who cannot see it, and shown if the image does not load. It is not a caption under the photo.
 - [[<ul>]] is a shopping list (order does not matter). [[<ol>]] is a recipe (order matters).
 - Semantic tags ([[<header>]], [[<nav>]], [[<main>]], [[<footer>]]) are labels on the parts of the page, so the browser knows what each part is for.`,
     ar: `تخيّل صفحة جريدة.
@@ -28,7 +28,7 @@ const SIMPLER = {
 - العناوين (من [[<h1>]] لين [[<h6>]]) هي المانشيتات، من الأكبر للأصغر.
 - الـ [[<p>]] فقرة من الخبر.
 - الـ [[<a href="...">]] مثل "التتمة في صفحة 5": يوديك مكان ثاني.
-- الـ [[<img src="..." alt="...">]] هي الصورة، والـ [[alt]] وصفها حق اللي ما يقدر يشوفها.
+- الـ [[<img src="..." alt="...">]] هي الصورة. والـ [[alt]] هو **النص البديل** (alternative text): ينقرا بصوت للي ما يقدر يشوفها، ويطلع مكانها إذا ما تحمّلت. وهو مو caption تحت الصورة.
 - الـ [[<ul>]] قائمة مشتريات (الترتيب مو مهم). والـ [[<ol>]] طريقة طبخة (الترتيب مهم).
 - الـ semantic tags (مثل [[<header>]] و [[<nav>]] و [[<main>]] و [[<footer>]]) ملصقات على أجزاء الصفحة، عشان الـ browser يعرف كل جزء حق شنو.`
   },
@@ -126,7 +126,7 @@ Write it as three numbers (ids, classes, elements) and compare from the left: (1
 
 [[width]] normally measures only the picture. With [[box-sizing: border-box]] it measures up to the outside of the frame, which is easier.
 
-Units: [[px]] is a fixed ruler, [[%]] is "part of my parent", [[em]] / [[rem]] is "times the font size".`,
+Units: [[px]] is a fixed ruler, [[%]] is "part of my parent", [[em]] is "times the current font size" and [[rem]] is "times the root ([[html]]) font size".`,
     ar: `كل عنصر مثل صورة ببرواز معلقة على الجدار.
 
 - الـ **content**: الصورة نفسها.
@@ -136,21 +136,21 @@ Units: [[px]] is a fixed ruler, [[%]] is "part of my parent", [[em]] / [[rem]] i
 
 الـ [[width]] في العادة يقيس الصورة بس. ومع [[box-sizing: border-box]] يقيس لين طرف البرواز من برّه، وهذا أسهل.
 
-الوحدات: الـ [[px]] مسطرة ثابتة، والـ [[%]] "جزء من الأب"، والـ [[em]] / [[rem]] "كم مرة من حجم الخط".`
+الوحدات: الـ [[px]] مسطرة ثابتة، والـ [[%]] "جزء من الأب"، والـ [[em]] "كم مرة من حجم الخط الحالي"، والـ [[rem]] "كم مرة من حجم خط الـ root ([[html]])".`
   },
   'display-position': {
     en: `Elements are people in a queue.
 
 - **block** elements take a whole row each (one per line). **inline** elements stand side by side like words in a sentence.
 - [[position: relative]] → step a little out of your place, but your place is kept for you.
-- [[position: absolute]] → leave the queue and stand at an exact spot, measured from the nearest parent that has a position.
+- [[position: absolute]] → leave the queue and stand at an exact spot, measured from the nearest ancestor whose position is not [[static]] (usually a parent with [[position: relative]]).
 - [[position: fixed]] → stuck to the screen glass; scrolling does not move it.
 - [[display: none]] → left the room completely (no space kept).`,
     ar: `العناصر مثل ناس واقفين في طابور.
 
 - عناصر الـ **block** كل واحد ياخذ سطر كامل (واحد في كل سطر). وعناصر الـ **inline** يوقفون جنب بعض مثل الكلمات في الجملة.
 - [[position: relative]] ← تحرّك شوي من مكانك، بس مكانك محجوز لك.
-- [[position: absolute]] ← اطلع من الطابور واوقف في نقطة محددة، محسوبة من أقرب أب عنده position.
+- [[position: absolute]] ← اطلع من الطابور واوقف في نقطة محددة، محسوبة من أقرب أب (ancestor) الـ position حقه مو [[static]] (عادةً أب عليه [[position: relative]]).
 - [[position: fixed]] ← ملصوق على زجاج الشاشة، والـ scroll ما يحركه.
 - [[display: none]] ← طلع من الغرفة بالمرة (ومكانه ما ينحجز).`
   },
@@ -160,7 +160,7 @@ Units: [[px]] is a fixed ruler, [[%]] is "part of my parent", [[em]] / [[rem]] i
 - You put [[display: flex]] on the **shelf** (the parent), never on the items.
 - [[flex-direction]] → is the shelf horizontal ([[row]]) or standing up ([[column]])?
 - [[justify-content]] → how the items spread **along** the shelf (start, center, space-between…).
-- [[align-items]] → how they sit **across** the shelf (top, middle, bottom).
+- [[align-items]] → how they sit **across** the shelf. On a [[row]] shelf that is top / middle / bottom; on a [[column]] shelf it is left / center / right.
 - [[gap]] → the space between two items.
 - [[flex: 1]] on an item → "stretch me to take the free space".`,
     ar: `الـ Flexbox مثل رف.
@@ -168,7 +168,7 @@ Units: [[px]] is a fixed ruler, [[%]] is "part of my parent", [[em]] / [[rem]] i
 - تحط [[display: flex]] على **الرف** (الأب)، مو على الأغراض.
 - الـ [[flex-direction]] ← الرف بالعرض ([[row]]) أو واقف ([[column]])؟
 - الـ [[justify-content]] ← شلون الأغراض تتوزع **على طول** الرف (start أو center أو space-between…).
-- الـ [[align-items]] ← شلون تقعد **بالعرض** على الرف (فوق أو في النص أو تحت).
+- الـ [[align-items]] ← شلون تقعد **بالعرض** على الرف. في رف [[row]] يعني فوق أو في النص أو تحت، وفي رف [[column]] يعني يسار أو في النص أو يمين.
 - الـ [[gap]] ← المسافة بين كل غرضين.
 - [[flex: 1]] على غرض ← "مدّني عشان آخذ المساحة الفاضية".`
   },
@@ -182,7 +182,7 @@ Units: [[px]] is a fixed ruler, [[%]] is "part of my parent", [[em]] / [[rem]] i
 
 The usual phone change: turn a row into a column ([[flex-direction: column]]) so things stack instead of squeezing.
 
-Without the viewport [[<meta>]] tag in the head, a phone pretends to be a wide screen and the query never fires.`,
+Without the viewport [[<meta>]] tag in the head, a phone pretends to be a wide screen (about 980px), so a [[max-width: 600px]] query does not fire.`,
     ar: `الـ media query مثل "if" على حجم الشاشة، مثل ما تلبس حسب الجو.
 
 [[@media (max-width: 600px) { … }]] يعني: "**إذا** عرض الشاشة 600px أو أقل، طبّق هالـ rules بعد".
@@ -192,12 +192,12 @@ Without the viewport [[<meta>]] tag in the head, a phone pretends to be a wide s
 
 التغيير المعتاد في الجوال: تحوّل الـ row لـ column ([[flex-direction: column]]) عشان الأشياء تصير فوق بعض بدل ما تنضغط.
 
-بدون الـ viewport [[<meta>]] في الـ head، الجوال يسوي روحه شاشة عريضة والـ query ما يشتغل أبد.`
+بدون الـ viewport [[<meta>]] في الـ head، الجوال يسوي روحه شاشة عريضة (تقريبًا 980px)، فالـ query حق [[max-width: 600px]] ما يشتغل.`
   },
   'js-basics': {
     en: `A variable is a labelled box.
 
-- [[const]] → a box you close for good: you cannot put a different thing in it.
+- [[const]] → the label is glued to one box for good: you cannot put a **different** value in its place ([[x = 5]] again is an error). But if the box holds an array or object, you can still change what is inside it: [[const arr = []; arr.push(1);]] is fine.
 - [[let]] → a box you may empty and refill (a counter, a total).
 
 What is inside has a type: a **number** ([[20]]), a **string** (text in quotes, [["20"]]), or a **boolean** ([[true]] / [[false]]).
@@ -207,7 +207,7 @@ Careful with [[+]]: with numbers it adds ([[2 + 3]] is 5), but if one side is te
 Use [[===]] to compare: it checks the value **and** the type.`,
     ar: `الـ variable مثل صندوق عليه اسم.
 
-- الـ [[const]] ← صندوق تسكره للأبد: ما تقدر تحط فيه شي ثاني.
+- الـ [[const]] ← الاسم ملصوق على صندوق واحد للأبد: ما تقدر تحط قيمة **ثانية** مكانه (لو كتبت [[x = 5]] مرة ثانية يطلع error). بس إذا الصندوق فيه array أو object، تقدر تغيّر اللي داخله عادي: [[const arr = []; arr.push(1);]] صح.
 - الـ [[let]] ← صندوق تقدر تفضّيه وتعبّيه مرة ثانية (عدّاد، أو مجموع).
 
 اللي داخله له نوع: **number** ([[20]])، أو **string** (نص بين quotes، [["20"]])، أو **boolean** ([[true]] / [[false]]).
@@ -291,7 +291,7 @@ Use [[===]] to compare: it checks the value **and** the type.`,
 - [[.length]] → how many characters.
 - [[parseInt("42px")]] → reads the whole number at the start: 42.
 - [[parseFloat("3.5kg")]] → the same, but keeps the decimal: 3.5.
-- If there is no number at the start, both give [[NaN]] ("not a number").`,
+- If the text does not **start** with a number, both give [[NaN]] ("not a number").`,
     ar: `الـ **JSON** هو object مكتوب كـ **نص** عشان يقدر يسافر (للـ server، أو للتخزين). مثل ما تفكك الأثاث وتحطه في كرتون.
 
 - [[JSON.stringify(obj)]] ← فكّكه: الـ object يصير نص.
@@ -302,7 +302,7 @@ Use [[===]] to compare: it checks the value **and** the type.`,
 - [[.length]] ← كم حرف.
 - [[parseInt("42px")]] ← يقرأ الرقم الصحيح اللي في البداية: 42.
 - [[parseFloat("3.5kg")]] ← نفس الشي، بس يخلي الكسر: 3.5.
-- إذا ما في رقم في البداية، الثنتين يرجّعون [[NaN]] ("مو رقم").`
+- إذا النص ما **يبدأ** برقم، الثنتين يرجّعون [[NaN]] ("مو رقم").`
   },
   'dom-select': {
     en: `The DOM is the family tree of the page, and JavaScript can only change a person after it **finds** them.
@@ -391,14 +391,14 @@ For a table row you repeat this: make the [[tr]], make each [[td]] and stick it 
 
 1. In the HTML: [[<button onclick="...">]]. Works, but mixes code into the page.
 2. As a property: [[btn.onclick = function () { … }]]. Only **one** function fits; a second one replaces the first.
-3. [[btn.addEventListener("click", fn)]]. You can attach **many**, and remove one later with [[removeEventListener]]. Use this one.
+3. [[btn.addEventListener("click", fn)]]. You can attach **many**, and remove one later with [[removeEventListener]] (pass the **same** function, so give it a name). Use this one.
 
 The function can be written three ways (a named function, an anonymous [[function () { }]], or an arrow [[() => { }]]); all three do the same job here.`,
     ar: `في ثلاث طرق توصّل فيها الجرس، من الأقدم للأحسن:
 
 1. في الـ HTML: [[<button onclick="...">]]. يشتغل، بس يخلط الكود مع الصفحة.
 2. كـ property: [[btn.onclick = function () { … }]]. يشيل function **وحدة** بس، والثانية تمسح الأولى.
-3. [[btn.addEventListener("click", fn)]]. تقدر تركّب **أكثر من وحدة**، وتشيل وحدة بعدين بـ [[removeEventListener]]. استخدم هذي.
+3. [[btn.addEventListener("click", fn)]]. تقدر تركّب **أكثر من وحدة**، وتشيل وحدة بعدين بـ [[removeEventListener]] (لازم تعطيه **نفس** الـ function، فخلّ لها اسم). استخدم هذي.
 
 والـ function تنكتب بثلاث أشكال (function لها اسم، أو anonymous [[function () { }]]، أو arrow [[() => { }]])، والثلاث يسوون نفس الشغل هني.`
   },
@@ -418,7 +418,7 @@ The function can be written three ways (a named function, an anonymous [[functio
     en: `Validation is the guard at the door: check every answer **before** letting the form in.
 
 - Empty? [[value.trim() === ""]] (so spaces alone do not pass).
-- Not a number? [[isNaN(value)]].
+- Not a number? [[isNaN(value)]], but do the empty check first: [[isNaN("")]] is [[false]].
 - Checkbox ticked? [[box.checked]] is [[true]] or [[false]].
 - Which radio? loop over them and find the one whose [[checked]] is true.
 - Dropdown? [[select.value]].
@@ -427,7 +427,7 @@ If something is wrong: show a message and stop ([[return]]). Only when every che
     ar: `الـ validation مثل الحارس على الباب: شيّك على كل جواب **قبل** ما تدخّل الـ form.
 
 - فاضي؟ [[value.trim() === ""]] (عشان المسافات بروحها ما تعدّي).
-- مو رقم؟ [[isNaN(value)]].
+- مو رقم؟ [[isNaN(value)]]، بس سوّ فحص الفاضي قبله: [[isNaN("")]] يطلع [[false]].
 - الـ checkbox مصحّح؟ [[box.checked]] يكون [[true]] أو [[false]].
 - أي radio؟ سوّ loop عليهم ودوّر اللي الـ [[checked]] حقه true.
 - الـ dropdown؟ [[select.value]].
@@ -436,10 +436,10 @@ If something is wrong: show a message and stop ([[return]]). Only when every che
   },
   'events-flow': {
     en: `- **Page loading**: you cannot ring a bell on a door that is not built yet. Run your code after the HTML exists: put the script at the end of the body, or wait for [[DOMContentLoaded]].
-- **Bubbling**: a click on a cell is like a shout in a small room. The cell hears it first, then the row, then the table, up to the document. [[event.stopPropagation()]] closes the door so it goes no further.
+- **Bubbling**: a click on a cell is like a shout in a small room. The cell hears it first, then the row, then the table, up to the document (and the window). [[event.stopPropagation()]] closes the door so it goes no further.
 - **Delegation**: instead of a guard on every cell, put **one** guard on the table and let him ask "who shouted?" with [[event.target]]. It even works for rows you add later.`,
     ar: `- **تحميل الصفحة**: ما تقدر تدق جرس على باب للحين ما انبنى. شغّل الكود بعد ما يكون الـ HTML موجود: حط الـ script في آخر الـ body، أو انتظر الـ [[DOMContentLoaded]].
-- الـ **Bubbling**: الضغطة على خانة مثل صرخة في غرفة صغيرة. الخانة تسمعها أول، بعدين الصف، بعدين الجدول، لين الـ document. والـ [[event.stopPropagation()]] يسكّر الباب عشان ما تروح أبعد.
+- الـ **Bubbling**: الضغطة على خانة مثل صرخة في غرفة صغيرة. الخانة تسمعها أول، بعدين الصف، بعدين الجدول، لين الـ document (والـ window). والـ [[event.stopPropagation()]] يسكّر الباب عشان ما تروح أبعد.
 - الـ **Delegation**: بدل ما تحط حارس على كل خانة، حط حارس **واحد** على الجدول وخلّه يسأل "منو اللي صرخ؟" بـ [[event.target]]. ويشتغل حتى على الصفوف اللي تضيفها بعدين.`
   },
   'regex-basics': {

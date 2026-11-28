@@ -4,7 +4,7 @@
 LESSONS.push({
   id: 'display-position', module: 'layout', title: 'Normal flow, display & positioning',
   big: `Before Flexbox, you need to know how the browser places boxes on its own (normal flow) and how to move them out of it. This explains why a [[<div>]] takes a whole line and a [[<span>]] does not, and how badges and sticky headers are made.`,
-  simple: `**Normal flow**: block elements (div, p, h1, section, form, table…) start on a new line and take the full width. Inline elements (span, a, strong, img, input…) sit in the line of text and are only as wide as their content.
+  simple: `**Normal flow**: block elements (div, p, h1, section, form, table…) start on a new line and take the full width. Inline elements (span, a, strong, em…) sit in the line of text, are only as wide as their content, and ignore width and height. [[<img>]] and [[<input>]] also sit in the line, but they **do** accept width and height.
 
 You can change this with [[display]]: [[block]], [[inline]], [[inline-block]] (inline, but accepts width and height), [[none]] (hidden, takes no space), [[flex]], [[grid]].
 
@@ -47,7 +47,7 @@ You can change this with [[display]]: [[block]], [[inline]], [[inline-block]] (i
     '2022-23 midterm: "Box B should be turned off in the mobile view" → [[display: none]] inside a media query.'
   ],
   mistakes: [
-    { lang: 'css', wrong: `span { width: 200px; }  /* nothing happens */`, right: `span { display: inline-block; width: 200px; }`, why: 'Inline elements ignore width and height.' },
+    { lang: 'css', wrong: `span { width: 200px; }  /* nothing happens */`, right: `span { display: inline-block; width: 200px; }`, why: 'Inline elements like span ignore width and height (img and input are the exceptions).' },
     { lang: 'css', wrong: `.badge { position: absolute; top: 0; }
 /* parent has no position */`, right: `.card { position: relative; }
 .badge { position: absolute; top: 0; }`, why: 'Without a positioned parent, the badge is placed relative to the page.' }
@@ -197,7 +197,7 @@ LESSONS.push({
 - [[max-width]] → small screens (mobile-last style: write desktop first, then fix for small).
 - [[min-width]] → large screens (mobile-first: write mobile first, then add for big).
 
-Inside the media query you write normal rules. Because they come **later** in the file and match, they override the earlier ones.`,
+Inside the media query you write normal rules. When they have the **same specificity** as an earlier rule, they win because they come **later** in the file. (A more specific earlier rule still wins.)`,
   ar: `<strong>بالعربي:</strong> الـ media query مثل if للـ CSS. max-width: 600px يعني "إذا الشاشة 600 أو أصغر". وداخلها تكتب قواعد عادية، وتغلب القواعد اللي قبلها لأنها مكتوبة بعدها.`,
   deeper: [
     { try: { task: 'Make the preview narrow by shrinking the browser window (or set the query to max-width: 2000px to test). On small screens: hide box B, make A and C 45% wide with 15px rounded corners.', html: `<div class="container">
@@ -216,7 +216,7 @@ Inside the media query you write normal rules. Because they come **later** in th
   points: [
     '[[@media (max-width: 600px) { … }]] = only on screens ≤ 600px.',
     'min-width for mobile-first, max-width for desktop-first.',
-    'Rules inside win because they come later.',
+    'Rules inside win over earlier rules with the same specificity, because they come later.',
     'Always include the viewport meta tag, or phones zoom out.',
     'Use %, rem and Flexbox so sizes adapt.'
   ],
@@ -693,7 +693,7 @@ node.innerHTML   = "<b>hi</b>";  // shows bold hi`, lang: 'js' }
   ],
   mistakes: [
     { lang: 'js', wrong: `const g = document.getElementById("grade").textContent;`, right: `const g = document.getElementById("grade").value;`, why: 'For inputs, what the user typed is in .value.' },
-    { lang: 'js', wrong: `row.classList = "data";      // or row.class = "data"`, right: `row.classList.add("data");`, why: 'classList is an object with methods; there is no .class property.' },
+    { lang: 'js', wrong: `row.class = "data";`, right: `row.classList.add("data");`, why: 'There is no .class property (class is a reserved word in JS). Use classList.add, or className for the whole attribute.' },
     { lang: 'js', wrong: `box.style.background-color = "red";`, right: `box.style.backgroundColor = "red";`, why: 'A dash means minus in JS; use camelCase.' }
   ],
   summary: [
@@ -1146,13 +1146,13 @@ LESSONS.push({
 - [[window.addEventListener("load", …)]] → waits for images and CSS too (slower).
 
 **Propagation** has two phases:
-- **capturing**: from the outermost element (html) down to the target,
-- **bubbling**: from the target back up to html. By default, listeners run in the bubbling phase.
+- **capturing**: from the top (window → document → html) down to the target,
+- **bubbling**: from the target back up through its parents to html, document and window. By default, listeners run in the bubbling phase.
 
 [[e.stopPropagation()]] stops the event going further up.
 
 **Delegation**: put one listener on the parent, and check [[e.target]] to see which child was clicked. Works for elements added later too (like new table rows).`,
-  ar: `<strong>بالعربي:</strong> الضغطة تطلع من العنصر لفوق (bubbling) لين توصل للـ html. stopPropagation يوقفها. والـ delegation يعني listener واحد على الأب، وتشوف e.target منو انضغط. مفيد للصفوف اللي تنضاف بعدين. وانتبه: nodeName دايمًا حروف كبيرة مثل "IMG" و "TD".`,
+  ar: `<strong>بالعربي:</strong> الضغطة تطلع من العنصر لفوق (bubbling) لين توصل للـ document. stopPropagation يوقفها. والـ delegation يعني listener واحد على الأب، وتشوف e.target منو انضغط. مفيد للصفوف اللي تنضاف بعدين. وانتبه: nodeName دايمًا حروف كبيرة مثل "IMG" و "TD".`,
   deeper: [
     { try: { task: 'Click the button: read the order in the console. Then uncomment [[e.stopPropagation()]] and click again.', html: `<aside id="cart" style="padding:16px;background:#eef">
   aside
@@ -1188,7 +1188,7 @@ tbody.addEventListener("click", function (e) {
   points: [
     'Script at the end of body, or DOMContentLoaded, so elements exist.',
     'DOMContentLoaded = HTML parsed; load = everything incl. images.',
-    'Bubbling: target → parents → html (the default phase).',
+    'Bubbling: target → parents → html → document (the default phase).',
     'stopPropagation() stops the bubbling.',
     'Delegation: one listener on the parent + check e.target.',
     'nodeName / tagName are uppercase: "IMG", "TD", "TR".'

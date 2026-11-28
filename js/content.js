@@ -75,8 +75,9 @@ Tags usually come in pairs: an opening tag [[<p>]] and a closing tag [[</p>]]. S
     '[[<title>]] goes inside [[<head>]] and shows in the browser tab.',
     'External CSS: [[<link rel="stylesheet" href="file.css">]] in the head.',
     'External JS: [[<script src="file.js"></script>]], usually at the end of the body.',
+    'The end of the body is the common place for the script. The other way is [[<script defer src="file.js"></script>]] in the head (see the lesson "Adding JavaScript to a page").',
     'Void elements have no closing tag: meta, link, img, input, br, hr.',
-    'Attributes go in the opening tag: [[name="value"]], always quoted.'
+    'Attributes go in the opening tag: [[name="value"]]. Quote the values (the safe habit). Boolean attributes like [[required]] have no value at all.'
   ],
   exam: [
     '2025-26 midterm, Q1: "A [[<meta>]] tag to set the viewport\'s content initial-scale to 1.0" (1 mark) and "A [[<link>]] tag to connect an external stylesheet named styles.css" (1 mark).',
@@ -145,7 +146,7 @@ LESSONS.push({
   simple: `- Headings [[<h1>]] to [[<h6>]]: h1 is the main title, h2 a section, and so on.
 - [[<p>]] is a paragraph. [[<strong>]] = important (bold), [[<em>]] = emphasis (italic).
 - [[<a href="page.html">]] is a link. [[href]] is where it goes.
-- [[<img src="pic.jpg" alt="description" width="100" height="100">]] shows an image. [[alt]] is the text for screen readers.
+- [[<img src="pic.jpg" alt="description" width="100" height="100">]] shows an image. [[alt]] is the **alternative text**: screen readers read it, and the browser shows it if the image cannot load.
 - Lists: [[<ul>]] = bullet list, [[<ol>]] = numbered list, each item is [[<li>]].
 - [[<div>]] and [[<span>]] are generic boxes with no meaning: div is a block, span is inline.
 
@@ -509,7 +510,7 @@ a:hover {
     { lang: 'css', wrong: `.studentId { … }   /* for id="studentId" */`, right: `#studentId { … }`, why: 'An id needs #, a class needs a dot.' }
   ],
   summary: [
-    'Inline < embedded < external (external is the professional choice).',
+    'Three places: inline, embedded, external (external is the professional choice). In a conflict, inline wins.',
     'element, .class, #id, element.class, group with commas.',
     'Attribute [type="number"], pseudo-class :hover, pseudo-element ::before.'
   ],
