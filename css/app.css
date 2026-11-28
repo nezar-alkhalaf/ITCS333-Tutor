@@ -502,3 +502,10 @@ html.theme-fade, html.theme-fade * { transition: background-color .35s ease, col
 .paper-try { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; }
 .paper-try .small { flex: 1 1 260px; }
 .rubric-row > span:last-child, .rubric-miss { min-width: 0; overflow-wrap: anywhere; }
+
+/* Today card, progress tools */
+.today-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px; margin: 0 0 18px; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius, 14px); background: var(--card, var(--bg)); }
+.today-card .row { gap: 10px; }
+.progress-box { margin-top: 30px; padding-top: 6px; border-top: 1px solid var(--line); }
+.foot-tools { margin-top: 8px; }
+.foot-tools .row { gap: 8px; }

@@ -130,6 +130,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
       if (typeof PAPER !== 'undefined') await PAPER.selfTest(out);
       if (typeof PAPER !== 'undefined') await PAPER.finalSelfTest(out, NOPHP);
       if (typeof DRILLS !== 'undefined') await DRILLS.selfTest(out, NOPHP);
+      if (typeof REVIEW !== 'undefined') REVIEW.selfTest(out);
       return out;
     }, NOPHP);
     r.forEach(fail);
@@ -138,7 +139,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
   if (want('routes')) {
     const ids = await page.evaluate(() => LESSONS.map(l => l.id));
-    const routes = ['home', 'learn', 'practice', 'practice-puzzles', 'practice-short', 'practice-exam', 'practice-challenges', 'practice-playground', 'exam', 'guide', 'php-lab', 'paper', ...(await page.evaluate(() => PAPER.QS.map(q => 'paper-' + q.id))), ...ids.map(i => 'lesson-' + i)];
+    const routes = ['home', 'learn', 'practice', 'practice-puzzles', 'practice-short', 'practice-exam', 'practice-challenges', 'practice-playground', 'exam', 'guide', 'today', 'drills', 'php-lab', 'paper', ...(await page.evaluate(() => PAPER.QS.map(q => 'paper-' + q.id))), ...ids.map(i => 'lesson-' + i)];
     for (const lang of ['en', 'ar']) {
       await page.evaluate(l => { localStorage.setItem('wdl:lang', JSON.stringify(l)); }, lang);
       await page.goto(BASE + '#home'); await page.reload(); await page.waitForFunction(() => typeof LESSONS !== 'undefined'); await page.waitForTimeout(150);

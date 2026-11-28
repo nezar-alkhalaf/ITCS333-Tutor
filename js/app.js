@@ -31,10 +31,10 @@
   const P = {
     done: () => U.store.get('done', {}),
     chal: () => U.store.get('chal', {}),
-    markDone(id) { const d = P.done(); d[id] = true; U.store.set('done', d); },
-    markChal(id) { const d = P.chal(); d[id] = true; U.store.set('chal', d); },
+    markDone(id) { const d = P.done(); d[id] = true; U.store.set('done', d); REVIEW.touch(); },
+    markChal(id) { const d = P.chal(); d[id] = true; U.store.set('chal', d); REVIEW.touch(); },
     step(id, n) { const s = U.store.get('step', {}); if (n === undefined) return s[id] || 0; s[id] = n; U.store.set('step', s); U.store.set('last', id); },
-    q(id, ok) { const s = U.store.get('qstats', {}); const r = s[id] || { c: 0, w: 0 }; ok ? r.c++ : r.w++; s[id] = r; U.store.set('qstats', s); }
+    q(id, ok) { REVIEW.record(id, ok); }
   };
   const moduleProgress = mid => { const ls = lessonsOf(mid), d = P.done(); return ls.length ? ls.filter(l => d[l.id]).length / ls.length : 0; };
 
@@ -71,6 +71,7 @@
     const T = track();
     $('#brandSub').textContent = trackName(T) + ' · ' + TRACKS.semester;
     $('#foot').textContent = t('footer', TRACKS.text(T.chapters));
+    progressTools($('#footTools'), false);
     const seg = $('#trackSeg');
     seg.setAttribute('aria-label', t('trackLabel'));
     seg.innerHTML = TRACKS.list.map(x => `<button type="button" data-track="${x.id}" aria-pressed="${x.id === T.id}">${esc(trackName(x))}</button>`).join('');
@@ -405,6 +406,7 @@ $user = $stmt->fetch();
       </div>
       <div class="hero-code">${sample}</div>
     </section>
+    ${todayCard()}
     <div class="quick">
       <a href="#learn"><div class="card"><h3>${t('qLearnT')}</h3><p class="muted small">${t('qLearnD', S.modules.length, ls.length)}</p></div></a>
       <a href="#practice"><div class="card"><h3>${t('qPracT')}</h3><p class="muted small">${t('qPracD', hasQ)}</p></div></a>
@@ -419,6 +421,59 @@ $user = $stmt->fetch();
         <h3>${esc(I18N.modTitle(m))}</h3><p class="small muted" style="margin:0">${esc(I18N.modBlurb(m))}</p>
         <div class="bar" aria-label="progress"><span style="width:${Math.round(moduleProgress(m.id) * 100)}%"></span></div>
       </a>`).join('')}</div>`;
+  }
+
+  /* ---------- Today: daily review, streak, export / import ---------- */
+  function todayPlan() {
+    const S = scope(), T = S.T, done = P.done();
+    const qs = QUESTIONS.map((q, i) => I18N.question(q, i)).filter(q => TRACKS.hasModule(T, q.m));
+    const dueQs = REVIEW.due(qs).slice(0, 8);
+    const fin = new Set(S.modules.filter(m => { const ls = S.of(m.id); return ls.length && ls.every(l => done[l.id]); }).map(m => m.id));
+    if (!fin.size) S.modules.forEach(m => { if (S.of(m.id).some(l => done[l.id])) fin.add(m.id); });
+    const mixQs = REVIEW.mix(qs, fin, dueQs.length >= 8 ? 2 : 3, dueQs.map(q => q.id));
+    const started = Object.keys(done).length > 0 || U.store.get('drills', []).length > 0;
+    const drill = started ? REVIEW.weakDrill(DRILLS.list.filter(dr => TRACKS.hasModule(T, dr.m)), U.store.get('drills', []), U.store.get('papers', [])) : null;
+    const td = U.store.get('today', {});
+    return { qs: dueQs.concat(mixQs), due: dueQs.length, mix: mixQs.length, setDone: td.day === REVIEW.dayKey() && !!td.set, drill };
+  }
+  function todayCard() {
+    const pl = todayPlan(), st = REVIEW.streak();
+    if (!(pl.due || (!pl.setDone && pl.mix) || pl.drill)) return '';
+    return `<section class="today-card"><div><h2 style="margin:0 0 4px">${t('todayH')}</h2><p class="muted" style="margin:0">${t('todayCardLead', pl.due, pl.setDone ? 0 : pl.mix)}</p></div>
+      <div class="row"><span class="chip ${st.n ? 'done' : ''}">${t('streakN', st.n)}</span><a class="btn primary" href="#today">${t('todayStart')}</a></div></section>`;
+  }
+  function viewToday() {
+    const pl = todayPlan(), st = REVIEW.streak();
+    app.innerHTML = `<h1>${t('todayH')}</h1><p class="muted" style="max-width:70ch">${t('todayLead')}</p>
+      <div class="row" style="margin-bottom:14px"><span class="chip ${st.n ? 'done' : ''}">${t('streakN', st.n)}</span>${st.best > 1 ? `<span class="chip">${t('streakBest', st.best)}</span>` : ''}</div>
+      <h2>${t('todayReview')}</h2><p class="muted small">${t('todayCounts', pl.due, pl.mix)}</p><div id="tqz"></div>
+      <h2>${t('todayDrill')}</h2><div id="tdr"></div>`;
+    const qh = $('#tqz');
+    if (!pl.qs.length) qh.innerHTML = `<div class="note">${t('todayNothing')}</div>`;
+    else {
+      if (pl.setDone) qh.appendChild(h(`<div class="done-banner">${t('todaySetDone')}</div>`));
+      const set = pl.qs.map(q => { const order = shuffle(q.o.map((o, i) => i)); return Object.assign({}, q, { o: order.map(i => q.o[i]), a: order.indexOf(q.a) }); });
+      quiz(qh, set, { score: true, number: true, onDone: () => { U.store.set('today', { day: REVIEW.dayKey(), set: true }); qh.appendChild(h(`<div class="done-banner">${t('todaySetDone')}</div>`)); } });
+    }
+    const dh = $('#tdr'), dr = pl.drill && pl.drill.drill;
+    dh.innerHTML = dr ? `<div class="lesson-list"><a class="lesson-link" href="#drill-${dr.id}"><span class="t">${dr.n}. ${esc(dr.title[I18N.isAr() ? 'ar' : 'en'])}<span class="muted small" style="display:block;font-weight:400">${esc(dr.blurb[I18N.isAr() ? 'ar' : 'en'])}</span></span><span class="row" style="gap:6px"><span class="chip">${dr.min} ${t('min')}</span><span class="chip">${t({ weak: 'whyWeak', new: 'whyNew', rotate: 'whyRotate' }[pl.drill.why])}</span></span></a></div>` : `<div class="note">${t('todayNothing')}</div>`;
+  }
+  /* export / import of the saved progress; host gets the buttons (and a heading when full is true) */
+  function progressTools(host, full) {
+    host.innerHTML = (full ? `<h2>${t('progH')}</h2><p class="muted small" style="max-width:70ch">${t('progLead')}</p>` : '') +
+      `<div class="row" style="justify-content:center"><button class="btn small" data-x type="button">${t('exportBtn')}</button><button class="btn small" data-i type="button">${t('importBtn')}</button><input type="file" accept="application/json,.json" hidden><span class="muted small" role="status"></span></div>`;
+    const file = $('input[type=file]', host), msg = $('[role=status]', host);
+    $('[data-x]', host).addEventListener('click', () => {
+      const a = document.createElement('a'), url = URL.createObjectURL(new Blob([REVIEW.exportData()], { type: 'application/json' }));
+      a.href = url; a.download = 'itcs333-progress-' + REVIEW.dayKey() + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+      msg.textContent = t('exportDone');
+    });
+    $('[data-i]', host).addEventListener('click', () => file.click());
+    file.addEventListener('change', async () => {
+      const f = file.files[0]; file.value = ''; if (!f) return;
+      if (!confirm(t('importConfirm'))) return;
+      try { const n = REVIEW.importData(await f.text()); msg.textContent = t('importDone', n); setTimeout(() => { paintChrome(); route(); }, 1500); } catch (e) { msg.textContent = t('importBad'); }
+    });
   }
 
   function viewLearn() {
@@ -862,6 +917,7 @@ $user = $stmt->fetch();
       const row = { id: q.id, date: Date.now(), got, marks: q.marks, miss, secs: info.secs, timed: info.timed };
       if (q.drill) { row.drill = q.drill; row.clean = got === q.marks; }
       hist.push(row); U.store.set(key, hist);
+      REVIEW.touch();
       ticks(sec).forEach(b => { b.disabled = true; });
       $('#psave').disabled = true;
       $('#psaved').textContent = t('paperSaved', Math.round(info.secs / 60));
@@ -1186,7 +1242,8 @@ $user = $stmt->fetch();
 
   function viewGuide() {
     const T = track(), scopeLine = t('guideScope', esc(trackName(T)), esc(TRACKS.text(T.scopeNote)), esc(TRACKS.text(T.chapters)));
-    if (I18N.isAr()) { app.innerHTML = GUIDE_AR.replace('{{scope}}', scopeLine); return; }
+    const withTools = () => { const box = h('<section class="progress-box"></section>'); app.appendChild(box); progressTools(box, true); };
+    if (I18N.isAr()) { app.innerHTML = GUIDE_AR.replace('{{scope}}', scopeLine); withTools(); return; }
     app.innerHTML = `<h1>How to use this site</h1>
     <p class="muted">Written for any ITCS333 student. ${scopeLine}</p>
     <ol class="guide-steps">
@@ -1207,6 +1264,7 @@ $user = $stmt->fetch();
     <p>The switch at the top chooses what you are studying for. It filters the lessons, the questions, the challenges and the mock exams, and it sets the countdown. Your progress is saved per lesson, so switching never loses anything. A lesson outside the chosen track still opens from a direct link, with a note saying which track it belongs to.</p>
     <h3>How to change the scope next semester</h3>
     <p>The split between the midterm and the final can change every semester. It is written in one file only: <code>js/tracks.js</code>. For each track, edit <code>modules</code> (which modules are in), <code>examDate</code>, <code>scopeNote</code> and <code>chapters</code>. To move a single lesson, add its id to <code>lessons</code> (or <code>'-id'</code> to take it out). If the final is cumulative, add the midterm modules to the final track. Nothing else in the site needs to change.</p>`;
+    withTools();
   }
 
   /* Hidden test page for the PHP runner (#php-lab): not linked from the menus. */
@@ -1300,6 +1358,7 @@ echo "Welcome, local user " . $_SERVER['REMOTE_ADDR'];
     else if (hsh === 'drills') viewDrills();
     else if (hsh.startsWith('drill-')) viewPaperQ(hsh);
     else if (hsh === 'exam') viewExam();
+    else if (hsh === 'today') viewToday();
     else if (hsh === 'guide') viewGuide();
     else if (hsh === 'php-lab') viewPhpLab();
     else viewHome();

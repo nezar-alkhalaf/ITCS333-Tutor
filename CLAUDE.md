@@ -32,7 +32,7 @@ It is hosted on **GitHub Pages** from the `main` branch root. There is no server
 ## Architecture (vanilla JS)
 | File | Role |
 |---|---|
-| `index.html` | Shell. Script order matters: util, i18n, tracks, content*, content-ar*, questions*, exam, exam-final, exam-final2, paper, paper-q1, paper-q2, paper-q3, drills, drills2, app |
+| `index.html` | Shell. Script order matters: util, i18n, tracks, content*, content-ar*, questions*, exam, exam-final, exam-final2, paper, paper-q1, paper-q2, paper-q3, drills, drills2, review, app |
 | `css/app.css` | Design tokens (cobalt accent `#2346D8`), light/dark, RTL, lesson grid with resizable sidebar |
 | `js/util.js` | `U.md` (paragraphs, `- ` / `1. ` lists, `[[inline code]]`, `**bold**`), `U.hl` highlight, `U.codeBlock`, `U.editor` (textarea over highlighted pre), `U.run` (sandboxed iframe via srcdoc), `U.hiddenFrame`, `U.store` (localStorage) |
 | `js/i18n.js` | UI strings `S.en` / `S.ar`, `I18N.t()`, `I18N.lesson(L)` merges `LESSONS_AR`, `I18N.question(q,i)` merges `QUESTIONS_AR` |
@@ -52,11 +52,12 @@ It is hosted on **GitHub Pages** from the `main` branch root. There is no server
 | `js/paper-q3.js` | Q3 of the real-format papers = (a) a function (3) + (b) an event handler (6). 7 function parts (`PAPER.FN`: capitalize, count longer than N, reverse each word, drop empty, add "!", total, longest) and 5 handler parts (`PAPER.HANDLERS`: submit → `<li>`, submit → `<tr>`, toggle a class, delegation remove, running total); each part carries its model, its test and its rubric rows (bilingual "Common mistake"). A row judges only its own lines (function rows see the function's source, handler rows the rest). 7 variants = pairs of parts, registered in `PAPER.QS` with slot `q3` (every variant of a slot has the same marks: 8 / 8 / 9) |
 | `js/drills.js` | `DRILLS` (`#drills`, `#drill-<id>`): one pattern in 3-5 minutes, built from the parts of `paper-q3.js` (drill 1 submit handler, drill 4 array/string function) and from small PHP "parts" in the shape of `exam-final.js` (drill 9 `new PDO` + prepared SELECT, drill 10 `setcookie` expiry, drill 11 session list table; run through `PAPER.fromFinal` / `FINAL.grade`), random each time, each drill has a module `m` and is offered on the tracks that include it, results and best clean time in `wdl:drills`; `DRILLS.selfTest` |
 | `js/drills2.js` | Drills 6 (find and fix: three exam-style bugs in a form handler, a `total()` function, a CSS block), 7 (predict the output: written answers, each verified by running the snippet) and 8 (complete the `___` blanks of a handler, `longest()` or a delegation handler); pushed onto `DRILLS.list` with `variants`, and `DRILLS.selfTest` runs every variant (the buggy/blank starter passes no row) |
+| `js/review.js` | `REVIEW`: daily review. `record(id, ok)` keeps `qstats[id] = {c, w, box, due}` (a wrong answer is due in 1 day, then 3, then 7 after right answers; a question missed before this feature counts as due), `due`, `mix` (older finished modules, stable for the day), `weakDrill` (unclean drill runs + paper misses), the streak (`wdl:streak`), `exportData` / `importData` (only `wdl:` keys, validated), and `selfTest` (restores the real progress afterwards). `app.js` draws the Today card on the home page, the `#today` route, and the Export / Import buttons in the footer and Guide |
 | `js/questions3.js`, `questions4.js` | Final-part MCQs (web, async, php, db, state, security), each with its own `ar` |
 | `js/shortanswers.js` | `SHORT`: short-answer questions with model answers and key points (EN + AR) |
 | `js/content4.js` … `content9.js` (+ `content-ar4` … `ar9`) | Final-part modules: async, php, db, state, security, web |
 | `js/php-runner.js` | `PHPRUN`: PHP 8.4 in the browser (php-wasm + PDO SQLite, lazy, pinned). Fake requests, cookies, sessions, `mysql:` DSN mapped to SQLite. See the decision in `PLAN-FINAL.md` section 2 |
-| `js/app.js` | Hash router (`#home`, `#learn`, `#lesson-<id>`, `#practice*`, `#paper`, `#paper-<id>`, `#paper-lesson-<id>`, `#drills`, `#drill-<id>`, `#exam`, `#guide`, hidden `#php-lab`) and views: `lab()` (web, js and php modes), `quiz()`, `helpPanel()`, `challenge()` |
+| `js/app.js` | Hash router (`#home`, `#learn`, `#lesson-<id>`, `#practice*`, `#paper`, `#paper-<id>`, `#paper-lesson-<id>`, `#today`, `#drills`, `#drill-<id>`, `#exam`, `#guide`, hidden `#php-lab`) and views: `lab()` (web, js and php modes), `quiz()`, `helpPanel()`, `challenge()` |
 
 ### Content schema (lesson)
 ```js
