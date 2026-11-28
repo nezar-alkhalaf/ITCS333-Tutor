@@ -370,5 +370,5 @@ tbody tr:hover {
     }
   }
 
-  return { QS, check, selfTest, fromLesson, lessonSelfTest, fromFinal, fromShort, finalSelfTest };
+  return { QS, hoverBg, check, selfTest, fromLesson, lessonSelfTest, fromFinal, fromShort, finalSelfTest };
 })();

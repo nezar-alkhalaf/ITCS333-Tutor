@@ -181,6 +181,11 @@ if (!isset($_SESSION["${s.k}"]) || count($_SESSION["${s.k}"]) == 0) {
       title: { en: 'Picture to form controls', ar: 'من الصورة إلى عناصر form' },
       blurb: { en: 'Three controls from a picture: pick the right input type, connect each label with for and id, add required, min/max or a placeholder where the picture shows it. The goal: under 3 minutes with zero mistakes.', ar: 'ثلاث عناصر من صورة: اختار الـ input type الصح، واربط كل label بـ for و id، وأضف required أو min/max أو placeholder إذا الصورة تبيّنها. الهدف: أقل من 3 دقايق بدون أي غلط.' },
       make() { return PAPER.formDrill(); } },
+    /* 3. goal -> CSS rule */
+    { id: 'rules', n: 3, min: 4, m: 'css',
+      title: { en: 'Goal to CSS rule', ar: 'من الهدف إلى CSS rule' },
+      blurb: { en: 'Three goals on a given page: write the selector and the declaration for each (descendant, comma, attribute, first-child, box, font). The goal: under 4 minutes with zero mistakes.', ar: 'ثلاث أهداف على صفحة معطاة: اكتب الـ selector والـ declaration لكل واحد (descendant و comma و attribute و first-child و box و font). الهدف: أقل من 4 دقايق بدون أي غلط.' },
+      make() { return PAPER.cssDrill(); } },
     /* 4. an array / string function */
     { id: 'function', n: 4, min: 3, m: 'events',
       title: { en: 'Array and string function', ar: 'function على array و string' },
@@ -193,6 +198,11 @@ if (!isset($_SESSION["${s.k}"]) || count($_SESSION["${s.k}"]) == 0) {
           test: async (d, w) => ({ f: fp.test(w) }), rubric: PAPER.wrapRows(fp.rows, src => PAPER.fnSplit(src, fp.name).fn)
         };
       } },
+    /* 5. cascade puzzle */
+    { id: 'cascade', n: 5, min: 3, m: 'css',
+      title: { en: 'Cascade puzzle', ar: 'لغز الـ cascade' },
+      blurb: { en: 'Three rules fight over one heading: work out the winner by the score (ids, classes, elements), then write one rule with an id that beats them all. The goal: under 3 minutes with zero mistakes.', ar: 'ثلاث rules يتنافسون على عنوان واحد: اعرف الفايز بالدرجة (ids ثم classes ثم elements)، وبعدين اكتب rule وحدة بـ id تغلبهم كلهم. الهدف: أقل من 3 دقايق بدون أي غلط.' },
+      make() { return PAPER.cascadeDrill(); } },
     phpDrill('pdo', 9, 6, pdoPart, { en: 'new PDO and a prepared SELECT', ar: 'new PDO و SELECT مجهّز (prepared)' },
       { en: 'Write the connection and a prepared SELECT with a named placeholder from memory: prepare, bindParam, execute, fetch. The goal: under 6 minutes with zero mistakes.', ar: 'اكتب الاتصال و SELECT مجهّز بـ named placeholder من الذاكرة: prepare و bindParam و execute و fetch. الهدف: أقل من 6 دقايق بدون أي غلط.' }),
     phpDrill('cookie', 10, 4, cookiePart, { en: 'setcookie with the right expiry', ar: 'setcookie بالـ expiry الصح' },
@@ -205,12 +215,18 @@ if (!isset($_SESSION["${s.k}"]) || count($_SESSION["${s.k}"]) == 0) {
     const f = U.hiddenFrame();
     for (const dr of DR) {
       if (dr.php && noPhp) continue;
-      for (const part of dr.php ? dr.part.variants : dr.id === 'controls' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : dr.id === 'handler' ? PAPER.HANDLERS.filter(h => h.submit) : PAPER.FN) {
+      for (const part of dr.php ? dr.part.variants : dr.id === 'controls' || dr.id === 'rules' || dr.id === 'cascade' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : dr.id === 'handler' ? PAPER.HANDLERS.filter(h => h.submit) : PAPER.FN) {
         const q = dr.make(part), sum = q.rubric.reduce((a, r) => a + r.pts, 0);
         if (sum !== q.marks) out.push('drill ' + q.id + ': rubric adds up to ' + sum + ', not ' + q.marks);
         q.rubric.forEach((r, i) => { ['d', 'ar', 'miss', 'missAr', 'skill'].forEach(k => { if (!r[k]) out.push('drill ' + q.id + ' row ' + i + ': no ' + k); }); });
-        (await PAPER.check(q, q.model, f)).forEach((ok, i) => { if (!ok) out.push('drill ' + q.id + ' model fails row ' + i + ': ' + q.rubric[i].d); });
-        (await PAPER.check(q, {}, f)).forEach((ok, i) => { if (ok) out.push('drill ' + q.id + ' blank passes row ' + i + ': ' + q.rubric[i].d); });
+        (await PAPER.check(q, q.model, f)).forEach((ok, i) => { if (ok === false) out.push('drill ' + q.id + ' model fails row ' + i + ': ' + q.rubric[i].d); });
+        q.rubric.forEach((r, i) => {
+          if (r.t || !r.answer) return;
+          let ok = false; try { ok = !!(r.fact && r.fact(f.contentDocument, f.contentWindow)); } catch (e) { ok = false; }
+          if (!ok) out.push('drill ' + q.id + ' row ' + i + ': the model answer is not true in the browser: ' + r.answer);
+          if (!q.modelNote || !q.modelNote.en.toLowerCase().includes(r.answer)) out.push('drill ' + q.id + ' row ' + i + ': modelNote does not say ' + r.answer);
+        });
+        (await PAPER.check(q, {}, f)).forEach((ok, i) => { if (ok === true) out.push('drill ' + q.id + ' blank passes row ' + i + ': ' + q.rubric[i].d); });
       }
     }
     f.remove();
