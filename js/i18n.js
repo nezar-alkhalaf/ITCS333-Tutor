@@ -74,6 +74,9 @@ const I18N = (() => {
       paperMistake: 'Common mistake', paperSave: 'Save my score', paperSaved: m => `Saved to your history (${m} min).`,
       paperType: 'Type it to check', paperTypeLocked: 'Grade yourself first. Then you can type your paper answer and check it.', paperTypeLead: 'Type exactly what you wrote on paper (mistakes included), then check it. This does not change your saved score.',
       paperCheck: 'Check what I typed', paperAuto: (n, k) => `What you typed passes ${n} of ${k} rubric rows.`,
+      realName: 'Real format (2026-27)', mockOldName: '2025-26 format', realH: 'Mock paper in the real format (2026-27)',
+      realLead: 'The 2026-27 midterm had a new format, and the instructor said the final follows the same style and difficulty. 25 marks in 60 minutes, written by hand: <strong>Q1 HTML form from a picture (8)</strong>, <strong>Q2 CSS from a given page, with a reference box (8)</strong> and <strong>Q3 JavaScript (9)</strong>. The questions are original, with the same format and the same mark split. Write on paper with the timer running (or print it), then mark yourself with the rubric: the site cannot read handwriting. Afterwards you can type your answers to check them.',
+      paperManual: n => `${n} row${n === 1 ? ' is' : 's are'} about a written answer (not code): grade ${n === 1 ? 'it' : 'them'} yourself.`, paperFull: 'Full marks: no skill lost.',
       phpDays: d => `expires in ${d} day${d === 1 ? '' : 's'}`, phpSecs: s => `expires in ${s} s`, phpJar: 'Cookies in the browser now:', phpEmpty: '(the script printed nothing)'
     },
     ar: {
@@ -148,6 +151,9 @@ const I18N = (() => {
       paperMistake: 'غلط شائع', paperSave: 'احفظ درجتي', paperSaved: m => `انحفظت في سجلك (${m} دقيقة).`,
       paperType: 'اكتبه وشيّك عليه', paperTypeLocked: 'صحّح لنفسك أول. بعدين تقدر تكتب جواب الورقة وتشيّك عليه.', paperTypeLead: 'اكتب نفس اللي كتبته على الورقة بالضبط (حتى الأغلاط)، وبعدين شيّك عليه. هذا ما يغيّر درجتك المحفوظة.',
       paperCheck: 'شيّك على اللي كتبته', paperAuto: (n, k) => `اللي كتبته يعدّي ${n} من ${k} سطور في جدول التصحيح.`,
+      realName: 'الشكل الحقيقي (2026-27)', mockOldName: 'شكل 2025-26', realH: 'ورقة تجريبية بالشكل الحقيقي (2026-27)',
+      realLead: 'ميد 2026-27 كان بشكل جديد، والدكتور قال إن الفاينل بنفس الأسلوب ونفس المستوى. 25 درجة في 60 دقيقة، بخط اليد: <strong>Q1 form من صورة (8)</strong>، و <strong>Q2 CSS من صفحة معطاة مع reference box (8)</strong>، و <strong>Q3 JavaScript (9)</strong>. الأسئلة أصلية بنفس الشكل ونفس توزيع الدرجات. اكتب على ورقة والتايمر شغّال (أو اطبعها)، وبعدين صحّح لنفسك بجدول التصحيح: الموقع ما يقدر يقرا خط اليد. وبعدها تقدر تكتب إجاباتك وتشيّك عليها.',
+      paperManual: n => `${n} من السطور عن جواب مكتوب (مو كود): صحّحها بنفسك.`, paperFull: 'درجة كاملة: ما ضيّعت أي مهارة.',
       phpDays: d => `ينتهي بعد ${d} يوم`, phpSecs: s => `ينتهي بعد ${s} ثانية`, phpJar: 'الـ cookies اللي في الـ browser الحين:', phpEmpty: '(السكربت ما طبع شي)'
     }
   };

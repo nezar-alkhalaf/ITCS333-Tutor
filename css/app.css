@@ -482,6 +482,7 @@ html.theme-fade, html.theme-fade * { transition: background-color .35s ease, col
 }
 @media print {
   @page { size: A4; margin: 14mm; }
+  .paper + .paper { break-before: page; }
   .topbar, .foot, .no-print, #pmark { display: none !important; }
   html, body { background: #fff !important; color: #000 !important; }
   main { padding: 0 !important; max-width: none !important; }
@@ -495,3 +496,6 @@ html.theme-fade, html.theme-fade * { transition: background-color .35s ease, col
   .write-space { display: block; break-before: auto; height: calc(var(--lines) * 9mm); margin-top: 8mm;
     background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(9mm - 1px), #999 calc(9mm - 1px), #999 9mm); }
 }
+
+.ptyped h3 { margin: 14px 0 6px; }
+.rq h3 { margin: 14px 0 6px; font-size: 1rem; }

@@ -764,10 +764,10 @@ $user = $stmt->fetch();
       return `<a class="lesson-link" href="#paper-${q.id}"><span class="t">${esc(q.title)}</span><span class="row" style="gap:6px"><span class="chip">${t('paperMarks', q.marks)} · ${q.min} ${t('min')}</span>${best === null ? '' : `<span class="chip done">${t('paperBest')} ${best}/${q.marks}</span>`}</span></a>`;
     }).join('')}</div>` : `<div class="note">${t('paperNone')}</div>`) + paperHistory(hist);
   }
-  function paperSheet(q) {
+  function paperSheet(q, quiet) {
     const pic = q.picture ? `<figure class="paper-pic"><iframe title="Picture" tabindex="-1" inert sandbox="" style="height:${q.picture.height || 360}px" srcdoc="${esc('<!DOCTYPE html><html><head><meta charset="UTF-8"><style>' + (q.picture.css || '') + '</style></head><body>' + q.picture.html + '</body></html>')}"></iframe><figcaption>Picture</figcaption></figure>` : '';
     return `<article class="paper" dir="ltr" lang="en">
-      ${I18N.isAr() ? `<div class="note no-print" dir="rtl" lang="ar">${t('examEnglish')}</div>` : ''}
+      ${I18N.isAr() && !quiet ? `<div class="note no-print" dir="rtl" lang="ar">${t('examEnglish')}</div>` : ''}
       <header class="paper-head"><span>ITCS333</span><strong>${esc(q.title)}</strong><span>[${q.marks} marks]</span></header>
       <div class="paper-text">${md(q.text)}</div>${pic}
       ${q.given ? `<div class="paper-box"><div class="s-title">Given</div>${U.codeBlock(q.given.lang, q.given.code)}</div>` : ''}
@@ -804,48 +804,132 @@ $user = $stmt->fetch();
       $('#pmark').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   }
-  function paperMark(q, host, info) {
+  /* the pieces of the marking page, shared by one question (#paper-<id>) and the real-format mock */
+  const paperModel = q => {
+    const ar = I18N.isAr(), view = q.modelView || q.tabs.filter(k => q.model[k]).map(k => ({ lang: k, code: q.model[k] }));
+    return (q.modelNote ? `<div class="note">${md(ar ? q.modelNote.ar : q.modelNote.en)}</div>` : '') + `<div dir="ltr">${view.map(v => U.codeBlock(v.lang, v.code)).join('')}</div>`;
+  };
+  const paperRubric = q => {
     const ar = I18N.isAr();
+    return `<ol class="rubric">${q.rubric.map((r, i) => `<li><label class="rubric-row"><input type="checkbox" data-i="${i}"><span class="pts">${r.pts}</span><span>${strip(ar ? r.ar : r.d)}</span></label>
+      <div class="rubric-miss"><strong>${t('paperMistake')}:</strong> ${strip(ar ? r.missAr : r.miss)}</div></li>`).join('')}</ol>`;
+  };
+  const ticks = box => [...box.querySelectorAll('.rubric input')];
+  const rubricScore = (q, box) => ticks(box).reduce((a, b) => a + (b.checked ? q.rubric[+b.dataset.i].pts : 0), 0);
+  const rubricMiss = (q, box) => ticks(box).filter(b => !b.checked).map(b => q.rubric[+b.dataset.i].skill);
+  const skillChips = miss => miss.length ? `${t('paperLost')}: ${[...new Set(miss)].map(sk => `<span class="chip">${esc(skillName(sk))}</span>`).join(' ')}` : t('paperFull');
+  /* "Type it to check": locked until the student has graded their own paper */
+  function paperTyped(q) {
+    const ar = I18N.isAr();
+    const el = h(`<div class="ptyped"><h3>${t('paperType')}</h3><p class="muted small" data-note>${t('paperTypeLocked')}</p><div class="row"><button class="btn" data-open type="button" disabled>${t('paperType')}</button></div><div data-out></div></div>`);
+    const open = $('[data-open]', el), out = $('[data-out]', el);
+    open.addEventListener('click', () => {
+      open.disabled = true;
+      out.innerHTML = `<div data-lab></div><div class="row"><button class="btn primary" data-check type="button">${t('paperCheck')}</button></div><div class="checks" aria-live="polite" data-res></div>`;
+      const cfg = Object.assign({}, q.starter), fixed = {};
+      q.tabs.forEach(k => { cfg[k] = q.starter[k] || ''; });
+      Object.keys(q.starter).forEach(k => { if (!q.tabs.includes(k)) fixed[k] = q.starter[k]; });
+      const L = lab($('[data-lab]', out), cfg, { tabs: q.tabs.slice(), fixed, height: 320 });
+      $('[data-check]', out).addEventListener('click', async () => {
+        const res = await PAPER.check(q, L.values(), frame()), box = $('[data-res]', out);
+        const auto = q.rubric.map((r, i) => ({ r, ok: res[i] })).filter(x => x.ok !== null), manual = q.rubric.length - auto.length;
+        renderChecks(box, auto.map(x => ({ d: ar ? x.r.ar : x.r.d, ok: x.ok })));
+        box.insertBefore(h(`<p class="muted small">${t('paperAuto', auto.filter(x => x.ok).length, auto.length)}${manual ? ' ' + t('paperManual', manual) : ''}</p>`), box.firstChild);
+      });
+    });
+    return { el, unlock() { open.disabled = false; $('[data-note]', el).textContent = t('paperTypeLead'); } };
+  }
+  function paperMark(q, host, info) {
     host.innerHTML = `<section class="paper-mark">
-      <h2>${t('paperModel')}</h2><div dir="ltr">${q.tabs.filter(k => q.model[k]).map(k => U.codeBlock(k, q.model[k])).join('')}</div>
-      <h2>${t('paperRubric')}</h2><p class="muted small">${t('paperRubricLead')}</p>
-      <ol class="rubric">${q.rubric.map((r, i) => `<li><label class="rubric-row"><input type="checkbox" data-i="${i}"><span class="pts">${r.pts}</span><span>${strip(ar ? r.ar : r.d)}</span></label>
-        <div class="rubric-miss"><strong>${t('paperMistake')}:</strong> ${strip(ar ? r.missAr : r.miss)}</div></li>`).join('')}</ol>
+      <h2>${t('paperModel')}</h2>${paperModel(q)}
+      <h2>${t('paperRubric')}</h2><p class="muted small">${t('paperRubricLead')}</p>${paperRubric(q)}
       <div class="row"><span class="score-pill" id="pscore">0 / ${q.marks}</span><button class="btn primary" id="psave" type="button">${t('paperSave')}</button><span class="muted small" id="psaved" role="status"></span></div>
-      <h2>${t('paperType')}</h2><p class="muted small" id="ptypenote">${t('paperTypeLocked')}</p>
-      <div class="row"><button class="btn" id="ptype" type="button" disabled>${t('paperType')}</button></div><div id="ptyped"></div></section>`;
-    const boxes = [...host.querySelectorAll('.rubric input')];
-    const got = () => boxes.reduce((a, b) => a + (b.checked ? q.rubric[+b.dataset.i].pts : 0), 0);
-    boxes.forEach(b => b.addEventListener('change', () => { $('#pscore').textContent = got() + ' / ' + q.marks; }));
+      <p class="small" id="pskills" hidden></p><div id="ptypedhost"></div></section>`;
+    const sec = $('.paper-mark', host), typed = paperTyped(q);
+    $('#ptypedhost', sec).appendChild(typed.el);
+    sec.addEventListener('change', e => { if (e.target.matches('.rubric input')) $('#pscore').textContent = rubricScore(q, sec) + ' / ' + q.marks; });
     $('#psave').addEventListener('click', () => {
-      const miss = [...new Set(boxes.filter(b => !b.checked).map(b => q.rubric[+b.dataset.i].skill))];
-      const hist = U.store.get('papers', []);
-      hist.push({ id: q.id, date: Date.now(), got: got(), marks: q.marks, miss, secs: info.secs, timed: info.timed });
+      const miss = [...new Set(rubricMiss(q, sec))], hist = U.store.get('papers', []);
+      hist.push({ id: q.id, date: Date.now(), got: rubricScore(q, sec), marks: q.marks, miss, secs: info.secs, timed: info.timed });
       U.store.set('papers', hist);
-      boxes.forEach(b => { b.disabled = true; });
+      ticks(sec).forEach(b => { b.disabled = true; });
       $('#psave').disabled = true;
       $('#psaved').textContent = t('paperSaved', Math.round(info.secs / 60));
-      $('#ptype').disabled = false; $('#ptypenote').textContent = t('paperTypeLead');
+      const sk = $('#pskills'); sk.innerHTML = skillChips(miss); sk.hidden = false;
+      typed.unlock();
     });
-    $('#ptype').addEventListener('click', () => {
-      $('#ptype').disabled = true;
-      const out = $('#ptyped');
-      out.innerHTML = '<div id="plab"></div><div class="row"><button class="btn primary" id="pcheck" type="button">' + t('paperCheck') + '</button></div><div class="checks" aria-live="polite" id="pchecks"></div>';
-      const cfg = {}; q.tabs.forEach(k => { cfg[k] = q.starter[k] || ''; });
-      const L = lab($('#plab'), cfg, { tabs: q.tabs.slice(), height: 320 });
-      $('#pcheck').addEventListener('click', async () => {
-        const res = await PAPER.check(q, L.values(), frame());
-        const el = $('#pchecks');
-        renderChecks(el, q.rubric.map((r, i) => ({ d: ar ? r.ar : r.d, ok: res[i] })));
-        el.insertBefore(h(`<p class="muted small">${t('paperAuto', res.filter(Boolean).length, res.length)}</p>`), el.firstChild);
-      });
+  }
+
+  /* ----- Real-format mock (2026-27): Q1 form from a picture + Q2 CSS + Q3 JavaScript, 25 marks, 60 minutes ----- */
+  const realHistory = rows => rows.length ? `<h2 style="margin-top:30px">${t('attempts')}</h2><table class="history"><thead><tr><th>${t('thDate')}</th><th>Q1</th><th>Q2</th><th>Q3</th><th>${t('thTotal')}</th><th>${t('paperLost')}</th></tr></thead><tbody>${rows.slice(-10).reverse().map(x => `<tr><td>${esc(new Date(x.date).toLocaleString())}</td>${x.p.map((v, i) => `<td>${v}/${x.marks[i]}</td>`).join('')}<td><strong>${x.total}/${x.marks.reduce((a, b) => a + b, 0)}</strong></td><td>${x.miss.length ? x.miss.map(sk => `<span class="chip">${esc(skillName(sk))}</span>`).join(' ') : '—'}</td></tr>`).join('')}</tbody></table>` : '';
+  function viewReal(head) {
+    app.innerHTML = `${head}<h1>${t('realH')}</h1><p class="muted" style="max-width:70ch">${t('realLead')}</p>
+      <div class="card" style="max-width:720px"><div class="toolbar" style="margin:0">
+        <label class="switch"><input type="checkbox" id="rtimed" checked> ${t('timer60')}</label>
+        <button class="btn primary" id="rstart" type="button">${t('startExam')}</button></div></div>
+      ${realHistory(U.store.get('realExams', []))}`;
+    $('#rstart').addEventListener('click', () => realRun($('#rtimed').checked));
+  }
+  function realRun(timed) {
+    /* one question per slot (q1, q2, q3); with more variants a slot picks one at random */
+    const qs = ['q1', 'q2', 'q3'].map(sl => { const pool = PAPER.QS.filter(q => q.slot === sl); return pool[Math.floor(Math.random() * pool.length)]; });
+    const total = qs.reduce((a, q) => a + q.min, 0) * 60, start = Date.now();
+    app.innerHTML = `<div class="toolbar no-print" style="justify-content:space-between"><h2 style="margin:0">${t('realH')}</h2>
+      <div class="row">${timed ? '<span class="timer" id="timer" aria-live="off"></span>' : ''}<button class="btn" id="pprint" type="button">${t('paperPrint')}</button><button class="btn primary" id="pdone" type="button">${t('paperFinished')}</button></div></div>
+      <p class="muted small no-print">${t('paperHowTo')}</p>
+      <div class="note no-print" id="timeup" role="status" hidden>${t('paperTimeUp')}</div>
+      ${I18N.isAr() ? `<div class="note no-print" dir="rtl" lang="ar">${t('examEnglish')}</div>` : ''}
+      ${qs.map(q => paperSheet(q, true)).join('')}<div id="rmark" class="no-print"></div>`;
+    if (timed) {
+      const timer = $('#timer');
+      const tick = () => {
+        const left = Math.max(0, total - Math.floor((Date.now() - start) / 1000));
+        timer.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+        timer.classList.toggle('low', left < 300);
+        if (left === 0) { clearInterval(timerId); $('#timeup').hidden = false; }
+      };
+      clearInterval(timerId); timerId = setInterval(tick, 1000); tick();
+    }
+    $('#pprint').addEventListener('click', () => window.print());
+    $('#pdone').addEventListener('click', () => {
+      clearInterval(timerId); $('#pdone').disabled = true;
+      realMark(qs, $('#rmark'), { secs: Math.round((Date.now() - start) / 1000), timed });
+      $('#rmark').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+  function realMark(qs, host, info) {
+    const marks = qs.map(q => q.marks), all = marks.reduce((a, b) => a + b, 0);
+    host.innerHTML = `<section class="paper-mark"><div class="result-head"><div class="big-score"><span id="rtotal">0</span><small> / ${all}</small></div><div><h2 style="margin:0">${t('realH')}</h2><p class="muted" style="margin:0" id="rparts"></p></div></div>
+      <p class="muted small">${t('paperRubricLead')}</p>
+      ${qs.map(q => `<div class="card rq" style="margin-bottom:18px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(q.title)}</h2><span class="score-pill">0 / ${q.marks}</span></div>
+        <h3>${t('paperModel')}</h3>${paperModel(q)}<h3>${t('paperRubric')}</h3>${paperRubric(q)}<div data-typed></div></div>`).join('')}
+      <div class="row"><button class="btn primary" id="rsave" type="button">${t('paperSave')}</button><span class="muted small" id="rsaved" role="status"></span></div>
+      <p class="small" id="rskills" hidden></p></section>`;
+    const boxes = [...host.querySelectorAll('.rq')], typed = qs.map((q, i) => { const ty = paperTyped(q); $('[data-typed]', boxes[i]).appendChild(ty.el); return ty; });
+    const paint = () => {
+      const p = qs.map((q, i) => rubricScore(q, boxes[i]));
+      boxes.forEach((b, i) => { $('.score-pill', b).textContent = p[i] + ' / ' + marks[i]; });
+      $('#rtotal').textContent = p.reduce((a, c) => a + c, 0);
+      $('#rparts').textContent = qs.map((q, i) => 'Q' + (i + 1) + ' ' + p[i] + '/' + marks[i]).join(' · ') + ' · ' + Math.round(info.secs / 60) + ' ' + t('min');
+      return p;
+    };
+    host.addEventListener('change', e => { if (e.target.matches('.rubric input')) paint(); });
+    paint();
+    $('#rsave').addEventListener('click', () => {
+      const p = paint(), miss = [...new Set(qs.flatMap((q, i) => rubricMiss(q, boxes[i])))], hist = U.store.get('realExams', []);
+      hist.push({ date: Date.now(), ids: qs.map(q => q.id), p, marks, total: p.reduce((a, b) => a + b, 0), miss, secs: info.secs, timed: info.timed });
+      U.store.set('realExams', hist);
+      boxes.forEach(b => ticks(b).forEach(x => { x.disabled = true; }));
+      $('#rsave').disabled = true; $('#rsaved').textContent = t('paperSaved', Math.round(info.secs / 60));
+      const sk = $('#rskills'); sk.innerHTML = skillChips(miss); sk.hidden = false;
+      typed.forEach(ty => ty.unlock());
     });
   }
 
   /* ----- Mock exam ----- */
   let timerId = null;
   /* Mock exams. id matches "exams" in js/tracks.js. view(head) draws the start page; random(host) draws one random question. */
-  const EXAMS = [{ id: 'final', name: () => t('mockFinalH'), view: viewFinal, random: randomFinal }, { id: 'midterm', name: () => t('mockH'), view: viewMidterm, random: randomMidterm }];
+  const EXAMS = [{ id: 'final', name: () => t('mockFinalH'), view: viewFinal, random: randomFinal }, { id: 'real', name: () => t('realName'), view: viewReal }, { id: 'midterm', name: () => t('mockOldName'), view: viewMidterm, random: randomMidterm }];
   function viewExam() {
     clearInterval(timerId);
     const list = EXAMS.filter(e => TRACKS.hasExam(track(), e.id));

@@ -10,7 +10,7 @@
      chapters   book chapters, shown in the footer
      modules    module ids (see MODULES in js/content.js), or '*' for every module
      lessons    optional single lessons: 'lesson-id' adds one, '-lesson-id' removes one
-     exams      mock exam ids ('midterm', 'final'), or '*' for all
+     exams      mock exam ids ('midterm' = the 2025-26 format, 'real' = the 2026-27 format, 'final'), or '*' for all
 
    If the final turns out to be cumulative, add the midterm modules to the final track's "modules". */
 const TRACKS = {
@@ -22,7 +22,7 @@ const TRACKS = {
       scopeNote: { en: 'HTML + CSS + JS (till events)', ar: 'HTML + CSS + JS (لين الـ events)' },
       chapters: { en: 'chapters 3, 4, 5, 7, 8 and 9 (up to events)', ar: 'الفصول 3 و 4 و 5 و 7 و 8 و 9 (لين الـ events)' },
       modules: ['html', 'forms', 'css', 'layout', 'js', 'dom', 'events'],
-      exams: ['midterm'] },
+      exams: ['real', 'midterm'] },
     { id: 'final',
       label: { en: 'Final', ar: 'الفاينل' },
       examDate: '2026-12-27T08:30+03:00',
@@ -30,7 +30,7 @@ const TRACKS = {
       scopeNote: { en: 'everything: HTML, CSS, JS, plus APIs and async JS, PHP, databases with PDO, state, security, how the web works', ar: 'كل شي: HTML و CSS و JS، وفوقها الـ APIs والـ async JS، و PHP، وقواعد البيانات بـ PDO، والـ state، والـ security، وشلون يشتغل الـ web' },
       chapters: { en: 'chapters 1 to 5, 7 to 10, 12 and 14 to 16', ar: 'الفصول 1 لين 5، و 7 لين 10، و 12، و 14 لين 16' },
       modules: ['web', 'html', 'forms', 'css', 'layout', 'js', 'dom', 'events', 'async', 'php', 'db', 'state', 'security', 'bonus'],
-      exams: ['final', 'midterm'] },
+      exams: ['final', 'real', 'midterm'] },
     { id: 'all',
       label: { en: 'Full course', ar: 'المادة كاملة' },
       scopeNote: { en: 'Every lesson, in book order', ar: 'كل الدروس، بترتيب الكتاب' },

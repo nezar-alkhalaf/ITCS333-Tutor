@@ -45,7 +45,7 @@ It is hosted on **GitHub Pages** from the `main` branch root. There is no server
 | `js/questions2.js` | Extra questions, each carrying its own `ar` field |
 | `js/exam.js` | `SCENARIOS` and `EXAM.PARTS` (spec, model, grade) for the mock midterm |
 | `js/exam-final.js` | `FINAL`: mock final parts (Q1 arrays/regex, Q2 PDO, Q3 state, Q4 short answers), scenarios, line-by-line PHP marking, `selfTest` |
-| `js/paper.js` | `PAPER`: Paper Mode questions (exam text, drawn picture, given code, reference box, model answer, rubric rows with a bilingual "Common mistake" note and an auto-check `t`), `PAPER.check`, `PAPER.selfTest` |
+| `js/paper.js` | `PAPER`: Paper Mode questions (exam text, drawn picture, given code, reference box, model answer, rubric rows with a bilingual "Common mistake" note and an auto-check `t`), `PAPER.check`, `PAPER.selfTest`. Each question has a `slot` (q1 form, q2 CSS, q3 JS): the real-format mock (`#exam`, exam id `real`, 25 marks / 60 min) takes one question per slot. A rubric row without `t()` is a written answer (self-graded); its `fact()` is run on the model answer to prove it is true |
 | `js/questions3.js`, `questions4.js` | Final-part MCQs (web, async, php, db, state, security), each with its own `ar` |
 | `js/shortanswers.js` | `SHORT`: short-answer questions with model answers and key points (EN + AR) |
 | `js/content4.js` … `content9.js` (+ `content-ar4` … `ar9`) | Final-part modules: async, php, db, state, security, web |
