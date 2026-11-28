@@ -176,6 +176,11 @@ if (!isset($_SESSION["${s.k}"]) || count($_SESSION["${s.k}"]) == 0) {
           test: async (d, w) => ({ h: await hp.test(d, w) }), rubric: hp.rows
         };
       } },
+    /* 2. picture -> three form controls */
+    { id: 'controls', n: 2, min: 3, m: 'forms',
+      title: { en: 'Picture to form controls', ar: 'من الصورة إلى عناصر form' },
+      blurb: { en: 'Three controls from a picture: pick the right input type, connect each label with for and id, add required, min/max or a placeholder where the picture shows it. The goal: under 3 minutes with zero mistakes.', ar: 'ثلاث عناصر من صورة: اختار الـ input type الصح، واربط كل label بـ for و id، وأضف required أو min/max أو placeholder إذا الصورة تبيّنها. الهدف: أقل من 3 دقايق بدون أي غلط.' },
+      make() { return PAPER.formDrill(); } },
     /* 4. an array / string function */
     { id: 'function', n: 4, min: 3, m: 'events',
       title: { en: 'Array and string function', ar: 'function على array و string' },
@@ -200,7 +205,7 @@ if (!isset($_SESSION["${s.k}"]) || count($_SESSION["${s.k}"]) == 0) {
     const f = U.hiddenFrame();
     for (const dr of DR) {
       if (dr.php && noPhp) continue;
-      for (const part of dr.php ? dr.part.variants : dr.id === 'handler' ? PAPER.HANDLERS.filter(h => h.submit) : PAPER.FN) {
+      for (const part of dr.php ? dr.part.variants : dr.id === 'controls' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : dr.id === 'handler' ? PAPER.HANDLERS.filter(h => h.submit) : PAPER.FN) {
         const q = dr.make(part), sum = q.rubric.reduce((a, r) => a + r.pts, 0);
         if (sum !== q.marks) out.push('drill ' + q.id + ': rubric adds up to ' + sum + ', not ' + q.marks);
         q.rubric.forEach((r, i) => { ['d', 'ar', 'miss', 'missAr', 'skill'].forEach(k => { if (!r[k]) out.push('drill ' + q.id + ' row ' + i + ': no ' + k); }); });
