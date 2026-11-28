@@ -13,14 +13,14 @@
   --bad-soft: #FBE9E7;
   --warn: #9A6A00;
   --warn-soft: #FFF4D6;
-  --c-html: #E0562E;
-  --c-css: #2B7BF0;
-  --c-js: #C99700;
+  --c-html: #C3421D;
+  --c-css: #1067E7;
+  --c-js: #8C6900;
   --c-php: #7A5CC7;
-  --c-db: #0E8A8A;
+  --c-db: #0C7A7A;
   --c-sec: #B5364A;
   --c-web: #5B6F86;
-  --c-bonus: #9A6A00;
+  --c-bonus: #956600;
   --code-bg: #0F1722;
   --code-ink: #DCE6F2;
   --font-display: "Bricolage Grotesque", "Readex Pro", "Segoe UI", system-ui, sans-serif;
@@ -179,7 +179,9 @@ body.resizing { cursor: col-resize; user-select: none; }
 .ar strong { color: var(--warn); }
 body.no-ar .ar { display: none; }
 .examfocus li::marker { content: "★  "; color: var(--warn); }
-.mistake { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.mistake { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-bottom: 16px; }
+.mistake > div { min-width: 0; }
+.mistake pre.code { max-width: 100%; overflow-x: auto; }
 .mistake .why { grid-column: 1 / -1; color: var(--muted); font-size: .95rem; margin-top: -4px; }
 .mistake .lab { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
 .mistake .w .lab { color: var(--bad); } .mistake .r .lab { color: var(--good); }
@@ -274,8 +276,11 @@ details.model summary { cursor: pointer; font-weight: 600; color: var(--accent);
   .lesson-side, .spec { position: static; max-height: none; }
   .lesson-side ol { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
+@media (max-width: 900px) {
+  .mistake { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 720px) {
-  .lab, .mistake, .puzzle-code { grid-template-columns: 1fr; }
+  .lab, .puzzle-code { grid-template-columns: 1fr; }
   .step-body { padding: 18px; }
   main { padding: 18px 16px 50px; }
 }
@@ -327,6 +332,7 @@ kbd { font-family: var(--font-code); font-size: .75rem; border: 1px solid var(--
 [dir="rtl"] .btn, [dir="rtl"] .seg button, [dir="rtl"] .mainnav a, [dir="rtl"] .tabs button, [dir="rtl"] .opt, [dir="rtl"] .lesson-side li button, [dir="rtl"] select, [dir="rtl"] .chip { font-family: var(--font-ar); }
 [dir="rtl"] strong, [dir="rtl"] b { font-weight: 600; }
 [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3 { letter-spacing: 0; line-height: 1.35; }
+[dir="rtl"] h4, [dir="rtl"] .chip { letter-spacing: 0; }
 [dir="rtl"] pre, [dir="rtl"] .editor, [dir="rtl"] .lab, [dir="rtl"] .hero-code, [dir="rtl"] .puzzle-code, [dir="rtl"] .console, [dir="rtl"] .history { direction: ltr; text-align: left; }
 [dir="rtl"] :not(pre) > code { direction: ltr; unicode-bidi: isolate; display: inline-block; max-width: 100%; vertical-align: bottom; }
 [dir="rtl"] .lab .panel-head { direction: ltr; }
