@@ -73,6 +73,7 @@ The Arabic entry `LESSONS_AR[id]` mirrors this shape:
 - `challenge`: `{task}`.
 
 ## Checks before every commit
+Run them all with `node tools/check.js` (it serves the site itself; `--only=align,chal,exam,routes` and `--no-php` narrow it). The list below is what it checks.
 - `node --check js/*.js`
 - Serve with `python3 -m http.server 8765`, then run a headless browser (Playwright) to:
   - open every route in **both** languages with no console errors;
