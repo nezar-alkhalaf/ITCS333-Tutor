@@ -565,6 +565,7 @@ form.addEventListener('submit', function (event) {
     const fnRows = wrap(fp.rows, src => fnSplit(src, fp.name).fn), hRows = wrap(hp.rows, src => fnSplit(src, fp.name).rest);
     return {
       id, slot: 'q3', m: 'events', kind: 'web', title: 'Q3 · JavaScript', marks: 9, min: 24,
+      scenario: `${fp.name}() + ${{ 'task-list': 'to-do list', 'score-table': 'score table', 'toggle-class': 'toggle a class', 'delete-note': 'delete a note', expenses: 'expenses total' }[hp.id]}`,
       text: hp.intro + ' Its HTML is given; you write the JavaScript in **script.js**.\n\n**(a)** ' + fp.text + ' (3 marks)\n\n**(b)** ' + hp.lead + ' (6 marks):\n' + stepsText(hp),
       given: { lang: 'html', code: hp.page }, ref: [...new Set([...fp.ref, ...hp.ref])],
       tabs: ['js'], starter: { html: hp.page }, exports: [fp.name], model: { js: fp.model + '\n\n' + hp.model },

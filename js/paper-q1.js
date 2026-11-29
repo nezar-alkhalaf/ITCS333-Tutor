@@ -112,38 +112,38 @@ Every control must have a label connected to it.`;
   function formVariant(c) {
     const html = modelHtml(c);
     return {
-      id: c.id, slot: 'q1', m: 'forms', kind: 'web', title: 'Q1 · HTML form from a picture', marks: 8, min: 18,
+      id: c.id, slot: 'q1', m: 'forms', kind: 'web', title: 'Q1 · HTML form from a picture', scenario: `${c.title} (${c.what})`, marks: 8, min: 18,
       text: textOf(c), picture: picture(c), tabs: ['html'], starter: { html: '' }, model: { html },
       rubric: [...headRows(c), ...fieldRows(c), submitRow(c)]
     };
   }
 
   const VARIANTS = [
-    { id: 'q1-gym', level: 1, title: 'Join Bahrain Fit', intro: 'the membership form of a gym', action: 'register.php', method: 'post', submit: 'Join the gym', fields: [
+    { id: 'q1-gym', what: 'gym', level: 1, title: 'Join Bahrain Fit', intro: 'the membership form of a gym', action: 'register.php', method: 'post', submit: 'Join the gym', fields: [
       { type: 'text', id: 'member', label: 'Member name', required: true },
       { type: 'number', id: 'age', label: 'Age', min: 16, max: 70, required: true },
       { type: 'radio', name: 'plan', legend: 'Plan', options: [['monthly', 'Monthly'], ['yearly', 'Yearly']] },
       { type: 'checkbox', id: 'trainer', label: 'Add a personal trainer' },
       { type: 'select', id: 'branch', label: 'Branch', options: ['Manama', 'Riffa', 'Muharraq'] }] },
-    { id: 'q1-library', level: 2, title: 'Library Search', intro: 'the search form of a university library', action: 'search.php', method: 'get', submit: 'Search', fields: [
+    { id: 'q1-library', what: 'university library', level: 2, title: 'Library Search', intro: 'the search form of a university library', action: 'search.php', method: 'get', submit: 'Search', fields: [
       { type: 'text', id: 'keyword', label: 'Keyword', required: true, placeholder: 'Title or author' },
       { type: 'select', id: 'category', label: 'Category', options: ['Fiction', 'Science', 'History'] },
       { type: 'radio', name: 'format', legend: 'Format', options: [['book', 'Printed book'], ['ebook', 'E-book']] },
       { type: 'number', id: 'limit', label: 'Max results', min: 1, max: 50 },
       { type: 'checkbox', id: 'available', label: 'Only books available now' }] },
-    { id: 'q1-course', level: 2, title: 'Course Registration', intro: 'the course registration form of a department', action: 'enroll.php', method: 'post', submit: 'Register', fields: [
+    { id: 'q1-course', what: 'department', level: 2, title: 'Course Registration', intro: 'the course registration form of a department', action: 'enroll.php', method: 'post', submit: 'Register', fields: [
       { type: 'text', id: 'sid', label: 'Student ID', required: true, placeholder: '2023xxxx' },
       { type: 'select', id: 'course', label: 'Course', options: ['ITCS333', 'ITCS214', 'ITCS285'] },
       { type: 'radio', name: 'semester', legend: 'Semester', options: [['1', 'First'], ['2', 'Second'], ['summer', 'Summer']] },
       { type: 'number', id: 'credits', label: 'Credits', min: 1, max: 6, required: true },
       { type: 'textarea', id: 'notes', label: 'Notes' }] },
-    { id: 'q1-event', level: 3, title: 'Book Your Seat', intro: 'the booking form of a concert', action: 'book.php', method: 'post', submit: 'Book now', fields: [
+    { id: 'q1-event', what: 'concert booking', level: 3, title: 'Book Your Seat', intro: 'the booking form of a concert', action: 'book.php', method: 'post', submit: 'Book now', fields: [
       { type: 'text', id: 'guest', label: 'Guest name', required: true },
       { type: 'number', id: 'tickets', label: 'Tickets', min: 1, max: 10, required: true },
       { type: 'date', id: 'day', label: 'Event date' },
       { type: 'radio', name: 'seat', legend: 'Seat type', options: [['standard', 'Standard'], ['vip', 'VIP']] },
       { type: 'password', id: 'pin', label: 'Booking PIN', required: true }] },
-    { id: 'q1-job', level: 2, title: 'Job Application', intro: 'the application form of a software company', action: 'apply.php', method: 'post', submit: 'Send application', fields: [
+    { id: 'q1-job', what: 'software company', level: 2, title: 'Job Application', intro: 'the application form of a software company', action: 'apply.php', method: 'post', submit: 'Send application', fields: [
       { type: 'text', id: 'fullname', label: 'Full name', required: true },
       { type: 'email', id: 'email', label: 'Email', required: true, placeholder: 'name@example.com' },
       { type: 'textarea', id: 'letter', label: 'Cover letter' },

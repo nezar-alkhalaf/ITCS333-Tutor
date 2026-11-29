@@ -30,22 +30,22 @@ INSERT INTO users (username, email, major) VALUES ('ali', 'ali@uob.edu.bh', 'CS'
 
   /* ================= Q1: arrays + if + foreach / preg_match ================= */
   const Q1 = [
-    { key: 'books', v: 'books', keys: ['title', 'author', 'year'],
+    { key: 'books', title: 'Book list', v: 'books', keys: ['title', 'author', 'year'],
       data: [['Web Design 101', 'Mona', 1999], ['PHP and MySQL 8', 'Yousif', 2021], ['Clean Code', 'Martin', 2008], ['Networks 5', 'Huda', 2016]],
       ifText: R`If the ${C('year')} of the **second** book is greater than 2000, print ${C('<p id="check">Recent</p>')}, otherwise ${C('<p id="check">Old</p>')}.`,
       ifEl: [1, 'year'], ifCode: R`$books[1]["year"] > 2000`, ifTrue: 'Recent', ifFalse: 'Old', expectCheck: 'Recent',
       matchText: R`the **title** of every book whose title **ends with a digit**`, field: 'title', pattern: R`/\d$/`, expect: ['Web Design 101', 'PHP and MySQL 8', 'Networks 5'] },
-    { key: 'cars', v: 'cars', keys: ['model', 'brand', 'year'],
+    { key: 'cars', title: 'Car list', v: 'cars', keys: ['model', 'brand', 'year'],
       data: [['Sonata3', 'Hyundai', 2018], ['corolla', 'Toyota', 2012], ['X5', 'BMW', 2021], ['Patrol', 'Nissan', 2009]],
       ifText: R`If the ${C('brand')} of the **first** car is "Hyundai", print ${C('<p id="check">Korean</p>')}, otherwise ${C('<p id="check">Other</p>')}.`,
       ifEl: [0, 'brand'], ifCode: R`$cars[0]["brand"] == "Hyundai"`, ifTrue: 'Korean', ifFalse: 'Other', expectCheck: 'Korean',
       matchText: R`the **model** of every car whose model **starts with a capital letter and ends with a digit**`, field: 'model', pattern: R`/^[A-Z].*\d$/`, expect: ['Sonata3', 'X5'] },
-    { key: 'students', v: 'students', keys: ['name', 'id', 'grade'],
+    { key: 'students', title: 'Student list', v: 'students', keys: ['name', 'id', 'grade'],
       data: [['Ali', '202301111', 'A'], ['Sara', '20231234', 'B'], ['Omar', '202299999', 'A'], ['Noor', '2023x0001', 'C']],
       ifText: R`If the ${C('grade')} of the **third** student is "A", print ${C('<p id="check">Excellent</p>')}, otherwise ${C('<p id="check">Keep going</p>')}.`,
       ifEl: [2, 'grade'], ifCode: R`$students[2]["grade"] == "A"`, ifTrue: 'Excellent', ifFalse: 'Keep going', expectCheck: 'Excellent',
       matchText: R`the **name** of every student whose **id is exactly 9 digits**`, field: 'id', show: 'name', pattern: R`/^\d{9}$/`, expect: ['Ali', 'Omar'] },
-    { key: 'phones', v: 'phones', keys: ['model', 'price', 'color'],
+    { key: 'phones', title: 'Phone list', v: 'phones', keys: ['model', 'price', 'color'],
       data: [['Nova 9', 120, 'black'], ['Galaxy', 250, 'blue'], ['iPhone 15', 400, 'white'], ['pixel', 180, 'grey']],
       ifText: R`If the ${C('price')} of the **first** phone is less than 150, print ${C('<p id="check">Budget</p>')}, otherwise ${C('<p id="check">Premium</p>')}.`,
       ifEl: [0, 'price'], ifCode: R`$phones[0]["price"] < 150`, ifTrue: 'Budget', ifFalse: 'Premium', expectCheck: 'Budget',
@@ -112,15 +112,15 @@ echo '<p id="count">' . $count . ' matched</p>';
 
   /* ================= Q2: PDO prepared statement ================= */
   const Q2 = [
-    { key: 'login', field: 'email', ph: 'email', table: 'users', col: 'email', fetchVar: 'user', okClass: 'welcome', errClass: 'error',
+    { key: 'login', title: 'Login by email', field: 'email', ph: 'email', table: 'users', col: 'email', fetchVar: 'user', okClass: 'welcome', errClass: 'error',
       okText: 'Welcome USERNAME', okOut: r => 'Welcome ' + r.username, errText: 'Invalid email',
       good: 'sara%40uob.edu.bh', goodOut: 'Welcome sara', bad: 'x%40uob.edu.bh', inj: "x%27+OR+%271%27%3D%271", label: 'Email',
       task: 'a user by **email** from the table ' + C('users') + ' (columns: id, username, email, major)', okHtml: '<div class="welcome">Welcome <?= $user["username"] ?></div>' },
-    { key: 'product', field: 'pid', ph: 'id', table: 'products', col: 'id', fetchVar: 'product', okClass: 'product', errClass: 'error',
+    { key: 'product', title: 'Product by id', field: 'pid', ph: 'id', table: 'products', col: 'id', fetchVar: 'product', okClass: 'product', errClass: 'error',
       okText: 'NAME: PRICE BD', errText: 'No such product',
       good: '2', goodOut: 'Headphones: 12.5 BD', bad: '99', inj: "1+OR+1%3D1", label: 'Product id',
       task: 'a product by **id** from the table ' + C('products') + ' (columns: id, name, category, price, stock, rating)', okHtml: '<div class="product"><?= $product["name"] ?>: <?= $product["price"] ?> BD</div>' },
-    { key: 'student', field: 'sid', ph: 'id', table: 'students', col: 'id', fetchVar: 'student', okClass: 'student', errClass: 'error',
+    { key: 'student', title: 'Student by id', field: 'sid', ph: 'id', table: 'students', col: 'id', fetchVar: 'student', okClass: 'student', errClass: 'error',
       okText: 'NAME (MAJOR)', errText: 'No such student',
       good: '5', goodOut: 'Omar (CS)', bad: '42', inj: "1%27+OR+%271%27%3D%271", label: 'Student id',
       task: 'a student by **id** from the table ' + C('students') + ' (columns: id, name, major, gpa)', okHtml: '<div class="student"><?= $student["name"] ?> (<?= $student["major"] ?>)</div>' }
@@ -341,5 +341,5 @@ if (!isset($_SESSION["marks"]) || count($_SESSION["marks"]) == 0) {
 
   /* helpers for the scenarios in js/exam-final2.js and the PHP drills */
   const addScenarios = (id, list) => PARTS.find(p => p.id === id).scenarios.push(...list);
-  return { PARTS, grade, selfTest, shortIds, DB, addScenarios, H: { R, C, code, strs, tx, all, rows, esc, clean, dump } };
+  return { PARTS, grade, selfTest, shortIds, shortPool: Q4_POOL, DB, addScenarios, H: { R, C, code, strs, tx, all, rows, esc, clean, dump } };
 })();

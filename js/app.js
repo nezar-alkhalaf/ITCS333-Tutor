@@ -827,16 +827,16 @@ $user = $stmt->fetch();
   }
 
   /* ----- Paper Mode (js/paper.js): write on paper, then self-grade with the rubric ----- */
-  const paperQs = () => PAPER.QS.filter(q => TRACKS.hasModule(track(), q.m));
   const skillName = s => s.replace(/-/g, ' ');
   /* a paper question: a PAPER.QS entry, or "lesson-<id>" = that lesson's coding challenge on paper (B3) */
   const paperQ = id => {
     if (id.startsWith('drill-')) { const dr = DRILLS.byId(id.slice(6)); return dr ? dr.make() : null; }
+    if (id.startsWith('final-')) return PAPER.finalQ(id);
     if (!id.startsWith('lesson-')) return PAPER.QS.find(x => x.id === id);
     const L = LESSONS.find(l => l.id === id.slice(7));
     return L && L.challenge ? PAPER.fromLesson(L) : null;
   };
-  const paperTitle = id => { const q = id.startsWith('lesson-') ? { title: (LESSONS.find(l => l.id === id.slice(7)) || {}).title || id } : PAPER.QS.find(y => y.id === id); return q ? q.title : id; };
+  const paperTitle = id => id.startsWith('lesson-') ? (LESSONS.find(l => l.id === id.slice(7)) || {}).title || id : PAPER.labelOf(id) || id;
   function paperHistory(rows) {
     if (!rows.length) return '';
     return `<h2 style="margin-top:30px">${t('paperHist')}</h2><table class="history"><thead><tr><th>${t('thDate')}</th><th>${t('paperQ')}</th><th>${t('thTotal')}</th><th>${t('paperLost')}</th></tr></thead><tbody>${rows.slice(-10).reverse().map(x => {
@@ -844,11 +844,12 @@ $user = $stmt->fetch();
     }).join('')}</tbody></table>`;
   }
   function viewPaper() {
-    const host = practiceShell('paper'), qs = paperQs(), hist = U.store.get('papers', []);
-    host.innerHTML = `<p class="muted" style="max-width:70ch">${t('paperLead')}</p>` + (qs.length ? `<div class="lesson-list">${qs.map(q => {
-      const mine = hist.filter(x => x.id === q.id), best = mine.length ? Math.max(...mine.map(x => x.got)) : null;
-      return `<a class="lesson-link" href="#paper-${q.id}"><span class="t">${esc(q.title)}</span><span class="row" style="gap:6px"><span class="chip">${t('paperMarks', q.marks)} · ${q.min} ${t('min')}</span>${best === null ? '' : `<span class="chip done">${t('paperBest')} ${best}/${q.marks}</span>`}</span></a>`;
-    }).join('')}</div>` : `<div class="note">${t('paperNone')}</div>`) + paperHistory(hist);
+    const host = practiceShell('paper'), T = track(), hist = U.store.get('papers', []);
+    const groups = PAPER.catalog(q => TRACKS.hasModule(T, q.m), TRACKS.hasExam(T, 'finalpaper')), num = x => Math.round(x * 10) / 10;
+    host.innerHTML = `<p class="muted" style="max-width:70ch">${t('paperLead')}</p>` + (groups.length ? groups.map(g => `<h2 class="paper-group">${esc(g.label)}</h2><div class="lesson-list">${g.items.map(it => {
+      const mine = hist.filter(x => x.id === it.id), best = mine.length ? Math.max(...mine.map(x => x.got)) : null;
+      return `<a class="lesson-link" href="#paper-${it.id}"><span class="t">${esc(it.label)}</span><span class="row" style="gap:6px"><span class="chip">${t('paperMarks', it.marks)} · ${it.min} ${t('min')}</span>${best === null ? `<span class="chip">${t('paperNotTried')}</span>` : `<span class="chip done">${t('paperBest')} ${num(best)}/${it.marks}</span>`}</span></a>`;
+    }).join('')}</div>`).join('') : `<div class="note">${t('paperNone')}</div>`) + paperHistory(hist);
   }
   function paperSheet(q, quiet) {
     const pic = q.picture ? `<figure class="paper-pic"><iframe title="Picture" tabindex="-1" inert sandbox="" style="height:${q.picture.height || 360}px" srcdoc="${esc('<!DOCTYPE html><html><head><meta charset="UTF-8"><style>' + (q.picture.css || '') + '</style></head><body>' + q.picture.html + '</body></html>')}"></iframe><figcaption>Picture</figcaption></figure>` : '';

@@ -48,7 +48,7 @@ const PAPER = (() => {
   <button type="submit">Join now</button>
 </form>`;
   QS.push({
-    id: 'q1-club', slot: 'q1', m: 'forms', kind: 'web', title: 'Q1 · HTML form from a picture', marks: 8, min: 18,
+    id: 'q1-club', slot: 'q1', m: 'forms', kind: 'web', title: 'Q1 · HTML form from a picture', scenario: 'Join the Robotics Club (club sign-up)', marks: 8, min: 18,
     text: `The picture shows the sign-up form of a university club. Write the HTML for it (the body content only).
 
 - A level-2 heading with the text shown.
@@ -187,7 +187,7 @@ tbody tr:hover {
     return bg;
   };
   QS.push({
-    id: 'q2-events', slot: 'q2', m: 'css', kind: 'web', title: 'Q2 · CSS from a given page', marks: 8, min: 18,
+    id: 'q2-events', slot: 'q2', m: 'css', kind: 'web', title: 'Q2 · CSS from a given page', scenario: 'Campus Events (descendant selector, even rows, cascade: tie)', marks: 8, min: 18,
     text: `The page below shows the events of a student club. Its HTML is given; you write the CSS.
 
 **(a)** In your stylesheet, write four rules (4 marks):
@@ -370,5 +370,47 @@ tbody tr:hover {
     }
   }
 
-  return { QS, hoverBg, check, selfTest, fromLesson, lessonSelfTest, fromFinal, fromShort, finalSelfTest };
+  /* ---------- the #paper list: every question, grouped by its place on the paper ----------
+     Q1-Q3 are the slot questions above; on a track with the paper-format final, Q4-Q6 are the PHP scenarios of js/exam-final.js
+     (ids "final-<part>-<scenario>") and Q7 the short-answer pairs of its pool (ids "final-short-<id>+<id>"). */
+  const GROUPS = [['q1', 'Q1 · HTML form'], ['q2', 'Q2 · CSS'], ['q3', 'Q3 · JavaScript'], ['q4', 'Q4 · PHP forms and arrays'], ['q5', 'Q5 · PDO'], ['q6', 'Q6 · State'], ['q7', 'Q7 · Short answers']];
+  const FINAL_SLOT = { q1: 'q4', q2: 'q5', q3: 'q6' };
+  const SHORT_TOPIC = { 'sa-cookies-sessions': 'cookies vs sessions', 'sa-getpost': 'GET vs POST', 'sa-xss': 'XSS', 'sa-sqli': 'SQL injection', 'sa-hijack-vs-sqli': 'session hijacking vs SQL injection', 'sa-transactions': 'transactions', 'sa-ajax': 'AJAX', 'sa-http': 'HTTP', 'sa-passwords': 'storing passwords', 'sa-https': 'HTTPS' };
+  const shortPairs = () => { const p = FINAL.shortPool, out = []; for (let i = 0; i + 1 < p.length; i += 2) out.push([p[i], p[i + 1]]); return out; };
+  const shortPart = () => FINAL.PARTS.find(p => p.kind === 'short');
+  /* inTrack(q) filters the slot questions; withFinal adds Q4-Q7 */
+  function catalog(inTrack, withFinal) {
+    const groups = GROUPS.map(([slot, label]) => ({ slot, label, items: [] })), g = slot => groups.find(x => x.slot === slot);
+    QS.filter(q => q.slot && inTrack(q)).forEach(q => g(q.slot).items.push({ id: q.id, scenario: q.scenario, marks: q.marks, min: q.min }));
+    if (withFinal) {
+      FINAL.PARTS.filter(p => p.kind === 'php').forEach(p => p.scenarios.forEach(s => g(FINAL_SLOT[p.id]).items.push({ id: 'final-' + p.id + '-' + s.key, scenario: s.title || s.key, marks: p.marks, min: Math.round(p.marks * 2.4) })));
+      shortPairs().forEach(ids => g('q7').items.push({ id: 'final-short-' + ids.join('+'), scenario: ids.map(i => SHORT_TOPIC[i] || i).join(' + '), marks: shortPart().marks, min: shortPart().marks * 2 }));
+    }
+    groups.forEach(x => x.items.forEach(it => { it.label = x.label + ' — ' + it.scenario; }));
+    return groups.filter(x => x.items.length);
+  }
+  /* a Q4-Q7 question by its list id, or null */
+  function finalQ(id) {
+    let m = /^final-short-(.+)$/.exec(id);
+    if (m) { const ids = m[1].split('+'); return ids.length === 2 && ids.every(i => SHORT.some(x => x.id === i)) ? fromShort(ids, shortPart().marks, 7) : null; }
+    m = /^final-(q\d)-(.+)$/.exec(id);
+    const part = m && FINAL.PARTS.find(p => p.id === m[1] && p.kind === 'php'), s = part && part.scenarios.find(x => x.key === m[2]);
+    return s ? fromFinal(part, s, +FINAL_SLOT[part.id].slice(1)) : null;
+  }
+  const labelOf = id => { for (const x of catalog(() => true, true)) { const it = x.items.find(y => y.id === id); if (it) return it.label; } return null; };
+  /* every list item opens its question, with the marks shown in the list; labels are all different; every Q7 rubric adds up */
+  function catalogSelfTest(out) {
+    const all = catalog(() => true, true).flatMap(x => x.items), seen = new Set();
+    all.forEach(it => {
+      if (!it.scenario) out.push('paper list ' + it.id + ': no scenario text');
+      if (seen.has(it.label)) out.push('paper list: the label "' + it.label + '" is used twice'); seen.add(it.label);
+      const q = it.id.startsWith('final-') ? finalQ(it.id) : QS.find(y => y.id === it.id);
+      if (!q) { out.push('paper list ' + it.id + ': does not open a question'); return; }
+      if (q.marks !== it.marks) out.push('paper list ' + it.id + ': the list says ' + it.marks + ' marks, the question ' + q.marks);
+      const sum = q.rubric.reduce((a, r) => a + r.pts, 0);
+      if (Math.abs(sum - q.marks) > 1e-9) out.push('paper list ' + it.id + ': rubric adds up to ' + sum + ', not ' + q.marks);
+    });
+  }
+
+  return { QS, hoverBg, check, selfTest, fromLesson, lessonSelfTest, fromFinal, fromShort, finalSelfTest, catalog, finalQ, labelOf, catalogSelfTest };
 })();

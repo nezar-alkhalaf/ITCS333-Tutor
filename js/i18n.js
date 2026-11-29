@@ -88,6 +88,7 @@ const I18N = (() => {
       progH: 'Save your progress', progLead: 'Your progress lives in this browser only. Export it to a file to keep a backup or to move to another device, and import it there.', exportBtn: 'Export progress', importBtn: 'Import progress', exportDone: 'Saved as a file.', importConfirm: 'Importing replaces your saved progress in this browser with the file. Continue?', importDone: n => `Imported ${n} saved items.`, importBad: 'This file is not a progress export from this site.',
       labCode: 'Code', labView: 'Editor view',
       loadingPage: 'Loading…', loadFail: 'Could not load this part of the site. Check your connection and reload the page.',
+      paperNotTried: 'Not tried',
       phpDays: d => `expires in ${d} day${d === 1 ? '' : 's'}`, phpSecs: s => `expires in ${s} s`, phpJar: 'Cookies in the browser now:', phpEmpty: '(the script printed nothing)'
     },
     ar: {
@@ -176,6 +177,7 @@ const I18N = (() => {
       progH: 'احفظ تقدمك', progLead: 'تقدمك محفوظ في هذا الـ browser بس. صدّره لملف عشان تسوي نسخة احتياطية أو تنقله لجهاز ثاني، واستورده هناك.', exportBtn: 'تصدير التقدم', importBtn: 'استيراد التقدم', exportDone: 'انحفظ كملف.', importConfirm: 'الاستيراد يبدّل تقدمك المحفوظ في هذا الـ browser بالملف. تكمل؟', importDone: n => `تم استيراد ${n} عنصر محفوظ.`, importBad: 'هذا الملف مو ملف تقدم مصدّر من هذا الموقع.',
       labCode: 'الكود', labView: 'عرض المحرر',
       loadingPage: 'قاعد أحمّل…', loadFail: 'ما قدرت أحمّل هالجزء من الموقع. تأكد من الإنترنت وحدّث الصفحة.',
+      paperNotTried: 'ما جرّبته',
       phpDays: d => `ينتهي بعد ${d} يوم`, phpSecs: s => `ينتهي بعد ${s} ثانية`, phpJar: 'الـ cookies اللي في الـ browser الحين:', phpEmpty: '(السكربت ما طبع شي)'
     }
   };
