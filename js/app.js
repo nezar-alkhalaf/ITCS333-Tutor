@@ -461,21 +461,26 @@ $user = $stmt->fetch();
     const td = U.store.get('today', {});
     return { qs: dueQs.concat(mixQs), due: dueQs.length, mix: mixQs.length, setDone: td.day === REVIEW.dayKey() && !!td.set, drill };
   }
+  /* for a student who has not done any lesson or drill yet: lesson 1 and a 3-minute drill ('' for everyone else) */
+  function startHere() {
+    const S = scope(), first = S.lessons[0];
+    if (!first || Object.keys(P.done()).length || U.store.get('drills', []).length) return '';
+    const drill = TRACKS.hasModule(S.T, 'forms') ? '#drill-controls' : '#drills';
+    return `<section class="today-card start-here"><div><h2 style="margin:0 0 4px">${t('startHereH')}</h2><p class="muted" style="margin:0">${t('startHereLead', esc(I18N.lesson(first).title))}</p></div>
+        <div class="row"><a class="btn primary" href="#lesson-${first.id}">${t('start1')}</a><a class="btn" href="${drill}">${t('startHereDrill')}</a></div></section>`;
+  }
   function todayCard() {
     const pl = todayPlan(), st = REVIEW.streak();
     if (!(pl.due || (!pl.setDone && pl.mix) || pl.drill)) {
       /* a new student (no lesson done, no drill run): a "Start here" line instead of an empty card */
-      const S = scope(), first = S.lessons[0];
-      if (!first || Object.keys(P.done()).length || U.store.get('drills', []).length) return '';
-      const drill = TRACKS.hasModule(S.T, 'forms') ? '#drill-controls' : '#drills';
-      return `<section class="today-card start-here"><div><h2 style="margin:0 0 4px">${t('startHereH')}</h2><p class="muted" style="margin:0">${t('startHereLead', esc(I18N.lesson(first).title))}</p></div>
-        <div class="row"><a class="btn primary" href="#lesson-${first.id}">${t('start1')}</a><a class="btn" href="${drill}">${t('startHereDrill')}</a></div></section>`;
+      return startHere();
     }
     return `<section class="today-card"><div><h2 style="margin:0 0 4px">${t('todayH')}</h2><p class="muted" style="margin:0">${t('todayCardLead', pl.due, pl.setDone ? 0 : pl.mix)}</p></div>
       <div class="row"><span class="chip ${st.n ? 'done' : ''}">${t('streakN', st.n)}</span><a class="btn primary" href="#today">${t('todayStart')}</a></div></section>`;
   }
   function viewToday() {
-    const pl = todayPlan(), st = REVIEW.streak();
+    const pl = todayPlan(), st = REVIEW.streak(), fresh = startHere();
+    if (fresh && !pl.qs.length && !pl.drill) { app.innerHTML = `<h1>${t('todayH')}</h1><p class="muted" style="max-width:70ch">${t('todayLead')}</p>${fresh}`; return; }   /* a new student: nothing to review yet */
     app.innerHTML = `<h1>${t('todayH')}</h1><p class="muted" style="max-width:70ch">${t('todayLead')}</p>
       <div class="row" style="margin-bottom:14px"><span class="chip ${st.n ? 'done' : ''}">${t('streakN', st.n)}</span>${st.best > 1 ? `<span class="chip">${t('streakBest', st.best)}</span>` : ''}</div>
       <h2>${t('todayReview')}</h2><p class="muted small">${t('todayCounts', pl.due, pl.mix)}</p><div id="tqz"></div>
@@ -874,7 +879,7 @@ $user = $stmt->fetch();
       <header class="paper-head"><span>ITCS333</span><strong>${esc(q.title)}</strong><span>[${q.marks} marks]</span></header>
       <div class="paper-text">${md(q.text)}</div>${pic}
       ${[].concat(q.given || []).length ? `<div class="paper-box"><div class="s-title">Given</div>${[].concat(q.given).map(g => U.codeBlock(g.lang, g.code)).join('')}</div>` : ''}
-      ${q.ref ? `<aside class="paper-box paper-ref"><div class="s-title">Reference</div><ul>${q.ref.map(r => `<li>${strip(r)}</li>`).join('')}</ul></aside>` : ''}
+      ${q.ref && q.ref.length ? `<aside class="paper-box paper-ref"><div class="s-title">Reference</div><ul>${q.ref.map(r => `<li>${strip(r)}</li>`).join('')}</ul></aside>` : ''}
       <div class="write-space" style="--lines:${Math.max(12, q.marks * 3)}" aria-hidden="true"></div>
     </article>`;
   }

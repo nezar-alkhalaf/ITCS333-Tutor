@@ -7,7 +7,7 @@
   --line: #DBE1E9;
   --accent: #2346D8;
   --accent-soft: #E6EBFD;
-  --good: #11865A;
+  --good: #0F7A52;
   --good-soft: #E3F4EC;
   --bad: #C2352B;
   --bad-soft: #FBE9E7;
@@ -252,6 +252,8 @@ pre.code[data-lang]::after { content: attr(data-lang); position: absolute; top: 
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--surface); }
 .seg button { border: 0; background: none; padding: 8px 14px; font: 600 .92rem var(--font-body); color: var(--muted); cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+:root[data-theme="dark"] .seg button[aria-pressed="true"] { color: #0B1118; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .seg button[aria-pressed="true"] { color: #0B1118; } }
 .exam-grid { display: grid; grid-template-columns: minmax(300px, 0.9fr) 1.1fr; gap: 18px; align-items: start; }
 .spec { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; position: sticky; top: 78px; max-height: calc(100vh - 100px); overflow: auto; }
 .spec ul { padding-left: 1.2em; } .spec li { margin-bottom: .4em; }
@@ -266,7 +268,7 @@ details.model summary { cursor: pointer; font-weight: 600; color: var(--accent);
 .history { font-size: .92rem; }
 .history td, .history th { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; font-variant-numeric: tabular-nums; }
 .history { border-collapse: collapse; }
-.puzzle-code { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.puzzle-code { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .note { border-inline-start: 4px solid var(--accent); padding: 10px 14px; background: var(--accent-soft); border-radius: 8px; border-start-start-radius: 0; border-end-start-radius: 0; margin: 12px 0; }
 .guide-steps { counter-reset: g; display: grid; gap: 14px; padding: 0; list-style: none; }
 .guide-steps li { counter-increment: g; position: relative; padding: 16px 18px 16px 64px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
@@ -281,7 +283,7 @@ details.model summary { cursor: pointer; font-weight: 600; color: var(--accent);
   .mistake { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 720px) {
-  .lab, .puzzle-code { grid-template-columns: 1fr; }
+  .lab, .puzzle-code { grid-template-columns: minmax(0, 1fr); }
   .step-body { padding: 18px; }
   main { padding: 18px 16px 50px; }
 }
@@ -544,3 +546,10 @@ html { scroll-padding-bottom: 76px; }
 }
 :root[data-theme="dark"] .step-row button[aria-current="true"] { color: #0B1118; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .step-row button[aria-current="true"] { color: #0B1118; } }
+
+/* lists (drills, paper questions): on a phone the chips go under the title instead of squeezing it */
+@media (max-width: 600px) {
+  .lesson-link { flex-wrap: wrap; }
+  .lesson-link > .t { flex: 1 1 100%; }
+  .lesson-link > .row { flex-wrap: wrap; }
+}
