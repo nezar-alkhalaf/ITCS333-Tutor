@@ -433,6 +433,8 @@ $user = $stmt->fetch();
       <a href="#practice"><div class="card"><h3>${t('qPracT')}</h3><p class="muted small">${t('qPracD', hasQ)}</p></div></a>
       ${TRACKS.hasModule(T, PUZZLE_MODULE) ? `<a href="#practice-puzzles"><div class="card"><h3>${t('qPuzT')}</h3><p class="muted small">${t('qPuzD')}</p></div></a>` : ''}
       ${hasExam ? `<a href="#practice-exam"><div class="card"><h3>${t('qRandT')}</h3><p class="muted small">${t('qRandD')}</p></div></a>` : ''}
+      <a href="#paper"><div class="card"><h3>${t('qPaperT')}</h3><p class="muted small">${t('qPaperD')}</p></div></a>
+      <a href="#drills"><div class="card"><h3>${t('qDrillT')}</h3><p class="muted small">${t('qDrillD')}</p></div></a>
     </div>
     <div class="section-title"><h2>${t('thePath')}</h2><a href="#guide" class="small">${t('howStudy')}</a></div>
     <div class="path">${S.modules.map(m => `
@@ -461,7 +463,14 @@ $user = $stmt->fetch();
   }
   function todayCard() {
     const pl = todayPlan(), st = REVIEW.streak();
-    if (!(pl.due || (!pl.setDone && pl.mix) || pl.drill)) return '';
+    if (!(pl.due || (!pl.setDone && pl.mix) || pl.drill)) {
+      /* a new student (no lesson done, no drill run): a "Start here" line instead of an empty card */
+      const S = scope(), first = S.lessons[0];
+      if (!first || Object.keys(P.done()).length || U.store.get('drills', []).length) return '';
+      const drill = TRACKS.hasModule(S.T, 'forms') ? '#drill-controls' : '#drills';
+      return `<section class="today-card start-here"><div><h2 style="margin:0 0 4px">${t('startHereH')}</h2><p class="muted" style="margin:0">${t('startHereLead', esc(I18N.lesson(first).title))}</p></div>
+        <div class="row"><a class="btn primary" href="#lesson-${first.id}">${t('start1')}</a><a class="btn" href="${drill}">${t('startHereDrill')}</a></div></section>`;
+    }
     return `<section class="today-card"><div><h2 style="margin:0 0 4px">${t('todayH')}</h2><p class="muted" style="margin:0">${t('todayCardLead', pl.due, pl.setDone ? 0 : pl.mix)}</p></div>
       <div class="row"><span class="chip ${st.n ? 'done' : ''}">${t('streakN', st.n)}</span><a class="btn primary" href="#today">${t('todayStart')}</a></div></section>`;
   }

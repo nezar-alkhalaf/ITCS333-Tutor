@@ -89,6 +89,8 @@ const I18N = (() => {
       labCode: 'Code', labView: 'Editor view',
       loadingPage: 'Loading…', loadFail: 'Could not load this part of the site. Check your connection and reload the page.',
       paperNotTried: 'Not tried',
+      qPaperT: 'Paper mode', qPaperD: 'Exam questions in the real paper format: write by hand, then mark yourself with the rubric.', qDrillT: 'Drills', qDrillD: 'One exam pattern in 3 to 5 minutes, from forms and CSS rules to PDO and cookies.',
+      startHereH: 'Start here', startHereLead: t => `Begin with lesson 1, "${t}", then try a 3-minute drill to see how the exam asks it.`, startHereDrill: 'Try a 3-minute drill',
       phpDays: d => `expires in ${d} day${d === 1 ? '' : 's'}`, phpSecs: s => `expires in ${s} s`, phpJar: 'Cookies in the browser now:', phpEmpty: '(the script printed nothing)'
     },
     ar: {
@@ -178,6 +180,8 @@ const I18N = (() => {
       labCode: 'الكود', labView: 'عرض المحرر',
       loadingPage: 'قاعد أحمّل…', loadFail: 'ما قدرت أحمّل هالجزء من الموقع. تأكد من الإنترنت وحدّث الصفحة.',
       paperNotTried: 'ما جرّبته',
+      qPaperT: 'Paper mode', qPaperD: 'أسئلة امتحان بنفس شكل الورقة الحقيقية: اكتب بيدك، وبعدين صحّح نفسك بالـ rubric.', qDrillT: 'تمارين سريعة', qDrillD: 'نمط واحد من الامتحان في 3 لين 5 دقايق، من الـ forms و CSS rules لين PDO والـ cookies.',
+      startHereH: 'ابدأ من هنا', startHereLead: t => `ابدأ بالدرس الأول، "${t}"، وبعدين جرّب تمرين 3 دقايق عشان تشوف شلون يجي في الامتحان.`, startHereDrill: 'جرّب تمرين 3 دقايق',
       phpDays: d => `ينتهي بعد ${d} يوم`, phpSecs: s => `ينتهي بعد ${s} ثانية`, phpJar: 'الـ cookies اللي في الـ browser الحين:', phpEmpty: '(السكربت ما طبع شي)'
     }
   };
