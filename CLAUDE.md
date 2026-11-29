@@ -38,7 +38,7 @@ It is hosted on **GitHub Pages** from the `main` branch root. There is no server
 | `js/util.js` | `U.md` (paragraphs, `- ` / `1. ` lists, `[[inline code]]`, `**bold**`), `U.hl` highlight, `U.codeBlock`, `U.editor` (textarea over highlighted pre), `U.run` (sandboxed iframe via srcdoc), `U.hiddenFrame`, `U.store` (localStorage) |
 | `js/i18n.js` | UI strings `S.en` / `S.ar`, `I18N.t()`, `I18N.lesson(L)` merges `LESSONS_AR`, `I18N.question(q,i)` merges `QUESTIONS_AR` |
 | `js/tracks.js` | `TRACKS`: the Midterm / Final / Full course scope (modules, exam dates, mock exams) and its helpers. `app.js` reads the scope only through `scope()` and `TRACKS.has*` |
-| `js/content.js`, `content2.js` | `MODULES`, `STEP_NAMES`, and the first 20 lessons |
+| `js/content.js`, `content2.js` | `MODULES`, `PART_NAMES` (the 8 parts of a lesson), `STEP_NAMES` + `STEP_PARTS` (the 5 steps a lesson is shown in, and the parts each one shows), and the first 20 lessons. A lesson's position is saved in `wdl:step5` / `wdl:seen5:<id>`; positions saved when every part was its own step (`wdl:step`, `wdl:seen:<id>`, 0-7) are read through `STEP_PARTS` in `app.js` and never rewritten |
 | `js/content3.js` | 8 lessons from the lecture notes, spliced into `LESSONS` after given ids |
 | `js/content-ar*.js` | `LESSONS_AR[id]` |
 | `js/content-simpler.js` | `SIMPLER[id] = {en, ar}` for the first 28 lessons; newer lessons carry `simpler` in the lesson itself |
@@ -64,7 +64,7 @@ It is hosted on **GitHub Pages** from the `main` branch root. There is no server
 ```js
 { id, module, title,
   big, simple,                       // markdown-lite strings
-  simpler?,                          // optional "Simpler explanation" (shown on demand on step 2)
+  simpler?,                          // optional "Simpler explanation" (shown on demand in step 1, under Simple Explanation)
   deeper: [ string | {code, lang} | {try: {task, html, css?, js?}} ],
   points: [string], exam: [string],
   mistakes: [{lang, wrong, right, why}],

@@ -216,9 +216,9 @@ All drill answers must be run once to confirm them.
 - **Dark mode check:** editor, preview, console, success and error colours, and the new Paper Mode page.
 
 ## Not now (after the final)
-- Cutting lessons from 8 steps to 5.
-- Lazy-loading the 36 scripts.
-- Converting the CSS to logical properties everywhere.
+- Done (2026-11-29): lessons in 5 steps (`STEP_PARTS` in `js/content.js`; old saved positions are mapped).
+- Done (2026-11-29): lazy-loading (`js/loader.js`: the Arabic content and the exam / paper / drills group).
+- Done (2026-11-29): logical properties for the mirrored rules (code and LTR-only blocks stay physical).
 
 ## Order and commits
 A1 → A2 → A3 → A4 → B1 → B2 → B3 → B2b → C1 + drills 1 & 4 → C5 → C3 + drill 2 → C4 + drills 3 & 5 → D → E.

@@ -6,7 +6,8 @@
 // exam: mock midterm model = full marks and empty = 0; FINAL.selfTest; PAPER.selfTest;
 //   and the 2-hour paper-format final (every PHP scenario through the paper path, the short-answer rubric);
 //   and every drill made from every part (model = full marks, blank = 0).
-// routes: every route and every lesson step in English and Arabic, with no console errors.
+// routes: every route and every lesson step in English and Arabic, with no console errors,
+//   and positions saved when lessons had 8 steps open the right one of the 5 steps.
 // It serves the site itself on a free port. Needs Playwright with Chromium.
 // If cdn.jsdelivr.net is blocked (some sandboxes), the pinned php-wasm packages are installed
 // from npm into tools/.phpw (git-ignored) and served to the browser in place of the CDN.
@@ -164,6 +165,18 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
       }
     }
     console.log('routes checked:', routes.length, 'x2');
+
+    /* saved progress from the 8-step lessons (wdl:step, values 0-7) must open the step that now holds that part */
+    const id = ids[0];
+    for (let old = 0; old < 8; old++) {
+      await page.evaluate(([id, old]) => { localStorage.removeItem('wdl:step5'); localStorage.setItem('wdl:step', JSON.stringify({ [id]: old })); location.hash = 'home'; }, [id, old]);
+      await page.waitForTimeout(60);
+      await page.evaluate(id => { location.hash = 'lesson-' + id; }, id); await page.waitForTimeout(120);
+      const r = await page.evaluate(old => { const b = document.querySelector('[data-step][aria-current="true"]'), want = STEP_PARTS.findIndex(p => p.includes(old)); return [b ? +b.dataset.step : -1, want]; }, old);
+      if (r[0] !== r[1]) fail('old saved step ' + old + ' opens step ' + r[0] + ', not ' + r[1]);
+    }
+    if (await page.evaluate(() => STEP_PARTS.flat().sort().join() !== '0,1,2,3,4,5,6,7' || STEP_PARTS.length !== STEP_NAMES.length)) fail('STEP_PARTS must show each of the 8 parts once, one entry per step name');
+    console.log('old saved steps checked');
   }
 
   console.log(fails ? fails + ' FAILURES' : 'ALL OK');
