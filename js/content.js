@@ -20,6 +20,11 @@ const STEP_NAMES = ['Big Picture', 'Simple Explanation', 'Deeper Understanding',
 
 const LESSONS = [];
 
+/* Challenge checks on the raw source (the parsed DOM quietly fixes missing tags):
+   true when the first match of re comes after open and before close. */
+const srcBetween = (src, re, open, close) => { const i = src.search(re), a = src.search(open), b = src.search(close); return i > -1 && a > -1 && i > a && b > i; };
+const IN_HEAD = [/<head[\s>]/i, /<\/head>/i], IN_BODY = [/<body[\s>]/i, /<\/body>/i];
+
 /* =========================== MODULE 1: HTML =========================== */
 LESSONS.push({
   id: 'html-structure', module: 'html', title: 'Page structure and the <head>',
@@ -75,8 +80,9 @@ Tags usually come in pairs: an opening tag [[<p>]] and a closing tag [[</p>]]. S
     '[[<title>]] goes inside [[<head>]] and shows in the browser tab.',
     'External CSS: [[<link rel="stylesheet" href="file.css">]] in the head.',
     'External JS: [[<script src="file.js"></script>]], usually at the end of the body.',
+    'The end of the body is the common place for the script. The other way is [[<script defer src="file.js"></script>]] in the head (see the lesson "Adding JavaScript to a page").',
     'Void elements have no closing tag: meta, link, img, input, br, hr.',
-    'Attributes go in the opening tag: [[name="value"]], always quoted.'
+    'Attributes go in the opening tag: [[name="value"]]. Quote the values (the safe habit). Boolean attributes like [[required]] have no value at all.'
   ],
   exam: [
     '2025-26 midterm, Q1: "A [[<meta>]] tag to set the viewport\'s content initial-scale to 1.0" (1 mark) and "A [[<link>]] tag to connect an external stylesheet named styles.css" (1 mark).',
@@ -116,11 +122,12 @@ Tags usually come in pairs: an opening tag [[<p>]] and a closing tag [[</p>]]. S
 </body>
 </html>` },
     checks: [
-      { d: 'Page title is SERVICES', t: (doc, w, s) => /<title>\s*SERVICES\s*<\/title>/i.test(s.html) },
-      { d: 'Viewport meta with initial-scale=1.0', t: (doc, w, s) => /<meta[^>]*name\s*=\s*["']viewport["'][^>]*content\s*=\s*["'][^"']*initial-scale\s*=\s*1(\.0)?/i.test(s.html) || /<meta[^>]*content\s*=\s*["'][^"']*initial-scale\s*=\s*1(\.0)?[^>]*name\s*=\s*["']viewport["']/i.test(s.html) },
-      { d: 'link rel="stylesheet" href="styles.css"', t: (doc, w, s) => /<link(?=[^>]*rel\s*=\s*["']stylesheet["'])(?=[^>]*href\s*=\s*["']styles\.css["'])[^>]*>/i.test(s.html) },
-      { d: 'h1 that says Services', t: doc => /services/i.test((doc.querySelector('h1') || {}).textContent || '') },
-      { d: 'script src="script.js" with a closing tag, inside the body', t: (doc, w, s) => /<script[^>]*src\s*=\s*["']script\.js["'][^>]*>\s*<\/script>/i.test(s.html) && s.html.search(/<script[^>]*script\.js/i) > s.html.search(/<body/i) }
+      { d: 'Page title is SERVICES, inside the head', t: (doc, w, s) => /<title>\s*SERVICES\s*<\/title>/i.test(s.html) && srcBetween(s.html, /<title>/i, ...IN_HEAD) },
+      { d: 'Viewport meta with initial-scale=1.0, inside the head', t: (doc, w, s) => srcBetween(s.html, /<meta[^>]*viewport/i, ...IN_HEAD) && (/<meta[^>]*name\s*=\s*["']viewport["'][^>]*content\s*=\s*["'][^"']*initial-scale\s*=\s*1(\.0)?/i.test(s.html) || /<meta[^>]*content\s*=\s*["'][^"']*initial-scale\s*=\s*1(\.0)?[^>]*name\s*=\s*["']viewport["']/i.test(s.html)) },
+      { d: 'link rel="stylesheet" href="styles.css", inside the head', t: (doc, w, s) => /<link(?=[^>]*rel\s*=\s*["']stylesheet["'])(?=[^>]*href\s*=\s*["']styles\.css["'])[^>]*>/i.test(s.html) && srcBetween(s.html, /<link/i, ...IN_HEAD) },
+      { d: '<h1>Services</h1> (with its closing tag) in the body', t: (doc, w, s) => /<h1[^>]*>\s*Services\s*<\/h1>/i.test(s.html) && srcBetween(s.html, /<h1/i, ...IN_BODY) },
+      { d: 'script src="script.js" with a closing tag, between <body> and </body>', t: (doc, w, s) => /<script[^>]*src\s*=\s*["']script\.js["'][^>]*>\s*<\/script>/i.test(s.html) && srcBetween(s.html, /<script[^>]*script\.js/i, ...IN_BODY) },
+      { d: 'head, body and html are closed, in that order', t: (doc, w, s) => { const a = s.html.search(/<\/head>/i), b = s.html.search(/<\/body>/i), c = s.html.search(/<\/html>/i); return a > -1 && b > a && c > b; } },
     ],
     solution: { html: `<!DOCTYPE html>
 <html lang="en">
@@ -145,7 +152,7 @@ LESSONS.push({
   simple: `- Headings [[<h1>]] to [[<h6>]]: h1 is the main title, h2 a section, and so on.
 - [[<p>]] is a paragraph. [[<strong>]] = important (bold), [[<em>]] = emphasis (italic).
 - [[<a href="page.html">]] is a link. [[href]] is where it goes.
-- [[<img src="pic.jpg" alt="description" width="100" height="100">]] shows an image. [[alt]] is the text for screen readers.
+- [[<img src="pic.jpg" alt="description" width="100" height="100">]] shows an image. [[alt]] is the **alternative text**: screen readers read it, and the browser shows it if the image cannot load.
 - Lists: [[<ul>]] = bullet list, [[<ol>]] = numbered list, each item is [[<li>]].
 - [[<div>]] and [[<span>]] are generic boxes with no meaning: div is a block, span is inline.
 
@@ -228,10 +235,10 @@ footer { color: gray; }` } }
     starter: { html: `<!-- write your body content here -->
 ` },
     checks: [
-      { d: 'header.navbar exists', t: doc => !!doc.querySelector('header.navbar') },
-      { d: 'nav#main-nav is inside the header', t: doc => !!doc.querySelector('header.navbar nav#main-nav') },
+      { d: 'header.navbar exists and is closed', t: (doc, w, s) => !!doc.querySelector('header.navbar') && /<\/header>/i.test(s.html) },
+      { d: 'nav#main-nav is inside the header and is closed', t: (doc, w, s) => !!doc.querySelector('header.navbar nav#main-nav') && /<\/nav>/i.test(s.html) },
       { d: 'The nav has at least two links', t: doc => doc.querySelectorAll('nav#main-nav a[href]').length >= 2 },
-      { d: 'footer.bottom exists', t: doc => !!doc.querySelector('footer.bottom') },
+      { d: 'footer.bottom comes after the header (not inside it) and is closed', t: (doc, w, s) => !!doc.querySelector('footer.bottom') && !doc.querySelector('header footer') && /<\/footer>/i.test(s.html) },
       { d: 'address#contact-info is inside the footer', t: doc => !!doc.querySelector('footer.bottom address#contact-info') }
     ],
     solution: { html: `<header class="navbar">
@@ -334,8 +341,8 @@ th { background: #e6e6fa; }` } },
     tabs: ['html'],
     starter: { html: `` },
     checks: [
-      { d: 'table#gradeTable', t: doc => !!doc.querySelector('table#gradeTable') },
-      { d: 'thead with a tr', t: doc => !!doc.querySelector('#gradeTable thead tr') },
+      { d: 'table#gradeTable, closed', t: (doc, w, s) => !!doc.querySelector('table#gradeTable') && /<\/table>/i.test(s.html) },
+      { d: 'thead with a tr written in your code (the browser adds a missing tr by itself)', t: (doc, w, s) => !!doc.querySelector('#gradeTable thead tr') && /<thead[^>]*>\s*<tr[\s>]/i.test(s.html) },
       { d: 'Header cell "Student ID"', t: doc => [...doc.querySelectorAll('#gradeTable thead th')].some(th => /student\s*id/i.test(th.textContent)) },
       { d: 'Header cell "Grade"', t: doc => [...doc.querySelectorAll('#gradeTable thead th')].some(th => /^\s*grade\s*$/i.test(th.textContent)) },
       { d: 'Empty tbody#gradeTbody', t: doc => { const b = doc.querySelector('#gradeTable tbody#gradeTbody'); return !!b && b.children.length === 0; } }
@@ -432,10 +439,10 @@ input { padding: 5px 10px; border: 1px solid black; }`, js: `document.getElement
     tabs: ['html'],
     starter: { html: `` },
     checks: [
-      { d: 'form#gradeForm', t: doc => !!doc.querySelector('form#gradeForm') },
-      { d: '#studentId is inside the form and required', t: doc => { const i = doc.querySelector('#gradeForm #studentId'); return !!i && i.required; } },
+      { d: 'form#gradeForm, closed', t: (doc, w, s) => !!doc.querySelector('form#gradeForm') && /<\/form>/i.test(s.html) },
+      { d: '#studentId is a text input inside the form, required', t: doc => { const i = doc.querySelector('#gradeForm #studentId'); return !!i && i.tagName === 'INPUT' && i.type === 'text' && i.required; } },
       { d: '#studentGrade: type number, min 0, max 100, required', t: doc => { const i = doc.querySelector('#gradeForm #studentGrade'); return !!i && i.type === 'number' && i.getAttribute('min') === '0' && i.getAttribute('max') === '100' && i.required; } },
-      { d: '#addGradeBtn is a submit button with text "Add Grade"', t: doc => { const b = doc.querySelector('#addGradeBtn'); return !!b && b.type === 'submit' && /add grade/i.test(b.textContent || b.value); } },
+      { d: '#addGradeBtn is inside the form, has type="submit" written, and says "Add Grade"', t: doc => { const b = doc.querySelector('#gradeForm #addGradeBtn'); return !!b && (b.getAttribute('type') || '').toLowerCase() === 'submit' && /add grade/i.test(b.textContent || b.value); } },
       { d: '#calcAvgBtn is type="button" with text "Calculate Average"', t: doc => { const b = doc.querySelector('#calcAvgBtn'); return !!b && b.getAttribute('type') === 'button' && /calculate average/i.test(b.textContent || b.value); } }
     ],
     solution: { html: `<form id="gradeForm">
@@ -509,7 +516,7 @@ a:hover {
     { lang: 'css', wrong: `.studentId { … }   /* for id="studentId" */`, right: `#studentId { … }`, why: 'An id needs #, a class needs a dot.' }
   ],
   summary: [
-    'Inline < embedded < external (external is the professional choice).',
+    'Three places: inline, embedded, external (external is the professional choice). In a conflict, inline wins.',
     'element, .class, #id, element.class, group with commas.',
     'Attribute [type="number"], pseudo-class :hover, pseudo-element ::before.'
   ],
@@ -529,9 +536,9 @@ a:hover {
 <div class="average">Average Grade: 85</div>
 <table><tr><th>H</th><td>D</td></tr></table>`, css: `` },
     checks: [
-      { d: 'Number input text is red (#ff0000)', t: (doc, w) => w.getComputedStyle(doc.querySelector('input[type=number]')).color === 'rgb(255, 0, 0)' },
+      { d: 'Number input text is red (#ff0000), with the selector input[type="number"]', t: (doc, w, s) => w.getComputedStyle(doc.querySelector('input[type=number]')).color === 'rgb(255, 0, 0)' && /input\[\s*type\s*=\s*["']?number["']?\s*\]/.test(s.css) },
       { d: 'Text input is NOT red', t: (doc, w) => w.getComputedStyle(doc.querySelector('input[type=text]')).color !== 'rgb(255, 0, 0)' },
-      { d: 'div.average is bold', t: (doc, w) => +w.getComputedStyle(doc.querySelector('div.average')).fontWeight >= 700 },
+      { d: 'div.average is bold, with the selector div.average (no space)', t: (doc, w, s) => +w.getComputedStyle(doc.querySelector('div.average')).fontWeight >= 700 && /(^|[\s,}])div\.average\s*[{,]/.test(s.css) },
       { d: 'div.average background is lightblue', t: (doc, w) => w.getComputedStyle(doc.querySelector('div.average')).backgroundColor === 'rgb(173, 216, 230)' },
       { d: 'th and td have 10px padding (one grouped rule)', t: (doc, w, s) => ['th', 'td'].every(t => w.getComputedStyle(doc.querySelector(t)).paddingTop === '10px') && /th\s*,\s*td|td\s*,\s*th/.test(s.css) }
     ],
@@ -634,7 +641,8 @@ form, input { padding: 5px 10px; }`, right: `form input { padding: 5px 10px; }`,
       { d: 'Inputs inside the form have a 1px solid black border', t: (d, w) => { const s = w.getComputedStyle(d.getElementById('b')); return s.borderTopWidth === '1px' && s.borderTopStyle === 'solid' && s.borderTopColor === 'rgb(0, 0, 0)'; } },
       { d: 'The input outside the form is not changed', t: (d, w) => w.getComputedStyle(d.getElementById('outside')).paddingLeft !== '10px' },
       { d: 'First p after h2 is red, second is not', t: (d, w) => w.getComputedStyle(d.getElementById('p1')).color === 'rgb(255, 0, 0)' && w.getComputedStyle(d.getElementById('p2')).color !== 'rgb(255, 0, 0)' },
-      { d: 'Only the direct li of ul.menu has the bottom border', t: (d, w) => w.getComputedStyle(d.getElementById('l1')).borderBottomStyle === 'solid' && w.getComputedStyle(d.getElementById('l2')).borderBottomStyle === 'none' }
+      { d: 'Only the direct li of ul.menu has the bottom border', t: (d, w) => w.getComputedStyle(d.getElementById('l1')).borderBottomStyle === 'solid' && w.getComputedStyle(d.getElementById('l2')).borderBottomStyle === 'none' },
+      { d: 'Uses the combinators: a space (form input), + (h2 + p) and > (menu > li), not ids', t: (d, w, s) => /(form|#gradeForm)\s+input/.test(s.css) && /h2\s*\+\s*p/.test(s.css) && /\.menu\s*>\s*li/.test(s.css) && !/#(a|b|p1|l1)\b/.test(s.css) },
     ],
     solution: { css: `form input {
   padding: 5px 10px;
@@ -833,10 +841,10 @@ h1 {
 
 }` },
     checks: [
-      { d: 'padding 15px 25px', t: (d, w) => { const s = w.getComputedStyle(d.querySelector('.card')); return s.paddingTop === '15px' && s.paddingBottom === '15px' && s.paddingLeft === '25px' && s.paddingRight === '25px'; } },
+      { d: 'padding 15px 25px, in one line', t: (d, w, src) => { const s = w.getComputedStyle(d.querySelector('.card')); return /padding\s*:\s*15px\s+25px\s*[;}]/.test(src.css) && s.paddingTop === '15px' && s.paddingBottom === '15px' && s.paddingLeft === '25px' && s.paddingRight === '25px'; } },
       { d: 'border 2px solid purple', t: (d, w) => { const s = w.getComputedStyle(d.querySelector('.card')); return s.borderTopWidth === '2px' && s.borderTopStyle === 'solid' && s.borderTopColor === 'rgb(128, 0, 128)'; } },
       { d: 'margin-bottom 20px', t: (d, w) => w.getComputedStyle(d.querySelector('.card')).marginBottom === '20px' },
-      { d: 'Background rgba(0, 0, 0, 0.5)', t: (d, w) => w.getComputedStyle(d.querySelector('.card')).backgroundColor.replace(/\s/g, '') === 'rgba(0,0,0,0.5)' },
+      { d: 'Background rgba(0, 0, 0, 0.5), written with rgba()', t: (d, w, s) => w.getComputedStyle(d.querySelector('.card')).backgroundColor.replace(/\s/g, '') === 'rgba(0,0,0,0.5)' && /rgba\s*\(/.test(s.css) },
       { d: 'h1 uppercase', t: (d, w) => w.getComputedStyle(d.querySelector('h1')).textTransform === 'uppercase' },
       { d: 'h1 shadow 3px right, 3px up, 2px blur', t: (d, w) => /3px -3px 2px/.test(w.getComputedStyle(d.querySelector('h1')).textShadow) }
     ],

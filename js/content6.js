@@ -187,13 +187,13 @@ show($db, "SELECT name, major, gpa FROM students ORDER BY id", "all");
 [[$db = new PDO("mysql:host=localhost;dbname=uob", "root", "");]]
 - The first argument is the **DSN**: driver ([[mysql:]]), server ([[host=]]) and database ([[dbname=]]).
 - Then the username and the password.
-- [[$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);]] → every SQL error throws a [[PDOException]] you can catch.
+- [[$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);]] → every SQL error throws a [[PDOException]] you can catch. (PHP 8 already uses this mode by default, but write the line: the course and the exam expect it.)
 - Real sites put these lines in one file, [[connection.php]], and [[require]] it on every page.
 
 **2. Query and fetch**
 - [[$result = $db->query("SELECT * FROM products");]] runs a SELECT and returns a **PDOStatement**.
 - [[$row = $result->fetch()]] gives the **next** row as an array, or [[false]] when there are no more. So: [[while ($row = $result->fetch()) { … }]]
-- Read columns by name: [[$row["price"]]]. [[fetch(PDO::FETCH_ASSOC)]] gives names only (no number keys).
+- Read columns by name: [[$row["price"]]]. By default ([[PDO::FETCH_BOTH]]) each row has both name keys and number keys ([[$row[0]]]); [[fetch(PDO::FETCH_ASSOC)]] gives names only.
 - [[fetchAll()]] gives all rows at once; [[count($rows)]] counts them.
 
 **3. Catch errors**

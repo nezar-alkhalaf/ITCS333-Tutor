@@ -30,8 +30,9 @@ LESSONS_AR['html-structure'] = {
     '[[<title>]] يكون داخل الـ [[<head>]] ويطلع في تاب الـ browser.',
     'الـ CSS الخارجي: [[<link rel="stylesheet" href="file.css">]] داخل الـ head.',
     'الـ JS الخارجي: [[<script src="file.js"></script>]]، وعادةً في آخر الـ body.',
+    'آخر الـ body هو المكان المعتاد للـ script. والطريقة الثانية [[<script defer src="file.js"></script>]] في الـ head (شوف درس "إضافة JavaScript للصفحة").',
     'الـ void elements ما لها tag يسكّر: meta و link و img و input و br و hr.',
-    'الـ attributes تنكتب في الـ tag اللي يفتح: [[name="value"]]، ودايمًا بين علامات تنصيص.'
+    'الـ attributes تنكتب في الـ tag اللي يفتح: [[name="value"]]. حط القيم بين علامات تنصيص (هذا الأضمن). والـ boolean attributes مثل [[required]] ما لها قيمة أصلًا.'
   ],
   exam: [
     'ميد 2025-26، Q1: "A [[<meta>]] tag to set the viewport\'s content initial-scale to 1.0" (درجة) و "A [[<link>]] tag to connect an external stylesheet named styles.css" (درجة).',
@@ -67,7 +68,7 @@ LESSONS_AR['html-content'] = {
   simple: `- العناوين من [[<h1>]] لين [[<h6>]]: الـ h1 هو العنوان الرئيسي، والـ h2 قسم، وهكذا.
 - [[<p>]] فقرة (paragraph). [[<strong>]] = مهم (bold)، و [[<em>]] = تأكيد (italic).
 - [[<a href="page.html">]] رابط، والـ [[href]] هو المكان اللي يوديك له.
-- [[<img src="pic.jpg" alt="description" width="100" height="100">]] يعرض صورة. والـ [[alt]] هو النص اللي تقراه برامج قراءة الشاشة (screen readers).
+- [[<img src="pic.jpg" alt="description" width="100" height="100">]] يعرض صورة. والـ [[alt]] هو **النص البديل** (alternative text): تقراه برامج قراءة الشاشة (screen readers)، والـ browser يعرضه إذا الصورة ما تحمّلت.
 - القوائم: [[<ul>]] = قائمة نقاط، و [[<ol>]] = قائمة مرقّمة، وكل عنصر فيها [[<li>]].
 - [[<div>]] و [[<span>]] صناديق عامة ما لها معنى: الـ div يكون block، والـ span يكون inline.
 
@@ -259,7 +260,7 @@ LESSONS_AR['css-selectors'] = {
     'الـ id يحتاج #، والـ class يحتاج نقطة.'
   ],
   summary: [
-    'inline < embedded < external (والـ external هو الاختيار الاحترافي).',
+    'ثلاث أماكن: inline و embedded و external (والـ external هو الاختيار الاحترافي). وإذا تعارضوا، الـ inline يفوز.',
     'element و .class و #id و element.class، والـ group بالفواصل.',
     'attribute مثل [type="number"]، و pseudo-class مثل :hover، و pseudo-element مثل ::before.'
   ],
@@ -440,7 +441,7 @@ LESSONS_AR['box-model'] = {
 LESSONS_AR['display-position'] = {
   title: 'الـ Normal flow والـ display والـ positioning',
   big: `قبل الـ Flexbox، لازم تعرف شلون الـ browser يرتب الصناديق لحاله (normal flow)، وشلون تطلّعها منه. هذا يفسّر ليش الـ [[<div>]] ياخذ سطر كامل والـ [[<span>]] لا، وشلون ينسوّى مثلًا badge في زاوية أو header ثابت لما تسوي scroll.`,
-  simple: `في الـ **Normal flow**: عناصر الـ block (مثل div و p و h1 و section و form و table…) تبدأ في سطر جديد وتاخذ العرض كامل. وعناصر الـ inline (مثل span و a و strong و img و input…) تجلس داخل سطر النص، وعرضها على قد محتواها.
+  simple: `في الـ **Normal flow**: عناصر الـ block (مثل div و p و h1 و section و form و table…) تبدأ في سطر جديد وتاخذ العرض كامل. وعناصر الـ inline (مثل span و a و strong و em…) تجلس داخل سطر النص، وعرضها على قد محتواها، وتتجاهل الـ width والـ height. والـ [[<img>]] والـ [[<input>]] بعد يجلسون داخل السطر، بس **يقبلون** width و height.
 
 تقدر تغيّر هالشي بالـ [[display]]: [[block]] و [[inline]] و [[inline-block]] (inline بس يقبل width و height) و [[none]] (مخفي وما ياخذ مكان) و [[flex]] و [[grid]].
 
@@ -469,7 +470,7 @@ LESSONS_AR['display-position'] = {
     'ميد 2022-23: "Box B should be turned off in the mobile view" والجواب [[display: none]] داخل media query.'
   ],
   mistakes: [
-    'عناصر الـ inline تتجاهل الـ width والـ height.',
+    'عناصر الـ inline مثل span تتجاهل الـ width والـ height (والـ img والـ input هم الاستثناء).',
     'بدون أب عنده position، الـ badge يتحدد مكانه على حسب الصفحة كلها.'
   ],
   summary: [

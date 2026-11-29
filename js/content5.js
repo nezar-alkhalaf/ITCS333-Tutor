@@ -752,7 +752,7 @@ In the lab, submit the form inside the result: the request bar shows what the br
 
 **Is there data?**
 - [[isset($_POST["mark"])]] → true if that field was sent. Check before reading, or you get a warning on the first visit.
-- [[empty($x)]] → true if the value is missing, "" or "0".
+- [[empty($x)]] → true if the value is missing or "empty": [[""]], [["0"]], [[0]], [[null]], [[false]] or an empty array.
 - A common test for "was the form submitted?": [[if (isset($_POST["submit"]))]] (the submit button has [[name="submit"]]).
 
 **extract($_POST)** turns every key into a variable: [[$_POST["mark"]]] becomes [[$mark]]. Past papers use it; know what it does (and that it can overwrite your own variables).

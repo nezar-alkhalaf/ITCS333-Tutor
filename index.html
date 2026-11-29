@@ -9,6 +9,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&family=Readex+Pro:wght@300;400;500;600;700&family=Noto+Kufi+Arabic:wght@500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
+<script>/* theme and language before the first paint (no light flash, no left-to-right flash) */
+try { var _t = JSON.parse(localStorage.getItem("wdl:theme")), _l = JSON.parse(localStorage.getItem("wdl:lang")), _e = document.documentElement; if (_t) _e.setAttribute("data-theme", _t); if (_l === "ar") { _e.lang = "ar"; _e.dir = "rtl"; } } catch (e) {}
+</script>
 </head>
 <body>
 <header class="topbar">
@@ -35,8 +38,9 @@
   </div>
 </header>
 <main id="app" tabindex="-1"></main>
-<footer class="foot" id="foot">
-  Built for ITCS333 Internet Software Development (University of Bahrain). Content follows Connolly &amp; Hoar, <em>Fundamentals of Web Development</em> 3rd ed., chapters 3, 4, 5, 7, 8 and 9 (up to events). Progress is saved in this browser only.
+<footer class="foot">
+  <span id="foot">Built for ITCS333 Internet Software Development (University of Bahrain). Content follows Connolly &amp; Hoar, <em>Fundamentals of Web Development</em> 3rd ed., chapters 3, 4, 5, 7, 8 and 9 (up to events). Progress is saved in this browser only.</span>
+  <div id="footTools" class="foot-tools"></div>
 </footer>
 <script src="js/util.js"></script>
 <script src="js/i18n.js"></script>
@@ -72,6 +76,14 @@
 <script src="js/shortanswers.js"></script>
 <script src="js/exam.js"></script>
 <script src="js/exam-final.js"></script>
+<script src="js/exam-final2.js"></script>
+<script src="js/paper.js"></script>
+<script src="js/paper-q1.js"></script>
+<script src="js/paper-q2.js"></script>
+<script src="js/paper-q3.js"></script>
+<script src="js/drills.js"></script>
+<script src="js/drills2.js"></script>
+<script src="js/review.js"></script>
 <script src="js/php-runner.js"></script>
 <script src="js/app.js"></script>
 </body>

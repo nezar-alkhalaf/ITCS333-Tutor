@@ -221,7 +221,7 @@ function countdown(n) {
         { d: 'dayType("Friday") and dayType("Saturday") return "Weekend"', t: (d, w) => w.__exp.dayType('Friday') === 'Weekend' && w.__exp.dayType('Saturday') === 'Weekend' },
         { d: 'dayType("Monday") returns "Weekday"', t: (d, w) => w.__exp.dayType('Monday') === 'Weekday' },
         { d: 'Uses a while loop', t: (d, w, s) => /while\s*\(/.test(s.js) },
-        { d: 'countdown(3) returns [3, 2, 1]', t: (d, w) => JSON.stringify(w.__exp.countdown(3)) === '[3,2,1]' }
+        { d: 'countdown(3) returns [3, 2, 1] and countdown(5) returns [5, 4, 3, 2, 1]', t: (d, w) => JSON.stringify(w.__exp.countdown(3)) === '[3,2,1]' && JSON.stringify(w.__exp.countdown(5)) === '[5,4,3,2,1]' }
       ],
       solution: { js: `function dayType(day) {
   switch (day) {
@@ -378,7 +378,7 @@ let c1 = new Course("ITCS333", 3);` }
 - [[value.length]] → number of characters ("123" → 3). It is a property, no ().
 - [[parseInt("123.33")]] → 123 (whole number).
 - [[parseFloat("123.33")]] → 123.33.
-- Both return [[NaN]] (Not a Number) when the text is not a number: [[parseFloat("abc")]] → NaN.`,
+- Both read the number at the **start** of the text and stop at the first character that is not part of it ([[parseInt("12px")]] → 12). They return [[NaN]] (Not a Number) when the text does not start with a number: [[parseFloat("abc")]] → NaN.`,
     ar: `<strong>بالعربي:</strong> الـ JSON نص شكله مثل الـ object. الـ JSON.parse يحوّله لـ object، والـ JSON.stringify يرجّعه نص. والـ trim يشيل المسافات من البداية والنهاية، والـ length يرجّع عدد الحروف، والـ parseInt يرجّع رقم صحيح، والـ parseFloat يرجّع رقم مع الكسور.`,
     deeper: [
       { try: { mode: 'js', task: 'Add a "city" key to the JSON text and parse it again. Then try [[parseInt("12px")]] and [[parseFloat("abc")]].', js: `let jsonString = '{"name": "Bob", "age": 30}';
@@ -401,7 +401,7 @@ console.log(parseFloat('abc'));         // NaN` } },
       'JSON is text; keys and strings use double quotes.',
       'JSON.parse(string) → object; JSON.stringify(object) → string.',
       'trim() removes outer spaces; length is a property (no brackets).',
-      'parseInt → whole number, parseFloat → keeps decimals; both give NaN for non-numbers.',
+      'parseInt → whole number, parseFloat → keeps decimals; both give NaN when the text does not start with a number.',
       'Number("12px") is NaN but parseInt("12px") is 12.'
     ],
     exam: [
@@ -437,10 +437,10 @@ console.log(obj.a);   // 1`, why: 'parse reads JSON text into an object; stringi
       exports: ['student', 'cleanName', 'gpa', 'nameLength', 'out'],
       checks: [
         { d: 'student is the parsed object', t: (d, w, s) => w.__exp.student && typeof w.__exp.student === 'object' && /JSON\.parse/.test(s.js) },
-        { d: 'cleanName is "Ali Ahmed"', t: (d, w) => w.__exp.cleanName === 'Ali Ahmed' },
-        { d: 'gpa is the number 3.75', t: (d, w) => w.__exp.gpa === 3.75 },
-        { d: 'nameLength is 9', t: (d, w) => w.__exp.nameLength === 9 },
-        { d: 'out is {"name":"Ali Ahmed","gpa":3.75}', t: (d, w) => w.__exp.out === '{"name":"Ali Ahmed","gpa":3.75}' }
+        { d: 'cleanName is "Ali Ahmed" (made with trim)', t: (d, w, s) => w.__exp.cleanName === 'Ali Ahmed' && /\.trim\s*\(/.test(s.js) },
+        { d: 'gpa is the number 3.75 (converted with parseFloat or Number)', t: (d, w, s) => w.__exp.gpa === 3.75 && /(parseFloat|Number)\s*\(/.test(s.js) },
+        { d: 'nameLength is 9 (from .length)', t: (d, w, s) => w.__exp.nameLength === 9 && /\.length\b/.test(s.js) },
+        { d: 'out is {"name":"Ali Ahmed","gpa":3.75} (made with JSON.stringify)', t: (d, w, s) => w.__exp.out === '{"name":"Ali Ahmed","gpa":3.75}' && /JSON\.stringify\s*\(/.test(s.js) }
       ],
       solution: { js: `const text = '{"name": "  Ali Ahmed  ", "gpa": "3.75"}';
 let student = JSON.parse(text);
@@ -597,7 +597,7 @@ menu.insertBefore(start, menu.firstElementChild);` }
 - **2 · arrow function**: [[btn.addEventListener('click', () => { … })]] or [[(e) => { … }]]. Short.
 - **3 · named function**: [[function printLog(e) { … }]] then [[btn.addEventListener('click', printLog)]]. **No ()**. The notes say: "Always use method 3e, it is much more organised."
 
-**Remove a listener**: [[btn.removeEventListener('click', printLog)]]. This only works with a named function.
+**Remove a listener**: [[btn.removeEventListener('click', printLog)]]. You must pass the **same** function you added, so use a named function. An arrow or anonymous function written again is a new, different function.
 
 **Event details**
 - [[event.target]] → the element.
@@ -642,7 +642,7 @@ document.getElementById('name').addEventListener('keydown', function (e) {
       'el.onclick = function () {…} keeps only one handler.',
       'addEventListener: 1 function(event), 2 arrow, 3 named function (pass it without ()).',
       'The notes recommend 3e: a named function that receives the event.',
-      'removeEventListener needs the same named function.',
+      'removeEventListener needs the same function reference (so use a named function).',
       'e.target, e.key, e.ctrlKey, e.clientX / e.clientY.'
     ],
     exam: [
@@ -663,7 +663,7 @@ btn.removeEventListener('click', go);`, why: 'Two arrow functions are two differ
     ],
     recall: [
       { q: 'Which style do the notes recommend for event listeners?', o: ['Inline onclick in HTML', 'el.onclick = …', 'A named function that receives the event (3e)', 'An arrow function always'], a: 2, why: '"Always use method (3e). It is much more organised."' },
-      { q: 'When can [[removeEventListener]] remove a listener?', o: ['Always', 'Only if the same named function is passed', 'Only for click', 'Never'], a: 1, why: 'It needs the same function reference.' },
+      { q: 'When can [[removeEventListener]] remove a listener?', o: ['Always', 'Only if the same function (e.g. a named one) is passed', 'Only for click', 'Never'], a: 1, why: 'It needs the same function reference.' },
       { q: 'Which event fires when a mouse button is **released**?', o: ['mousedown', 'mouseup', 'mouseout', 'click only'], a: 1, why: 'mouseup.' }
     ],
     challenge: {

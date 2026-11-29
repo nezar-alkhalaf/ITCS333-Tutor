@@ -298,8 +298,9 @@ if (!isset($_SESSION["marks"]) || count($_SESSION["marks"]) == 0) {
   const Q4_POOL = ['sa-cookies-sessions', 'sa-getpost', 'sa-xss', 'sa-sqli', 'sa-hijack-vs-sqli', 'sa-transactions', 'sa-ajax', 'sa-http', 'sa-passwords', 'sa-https'];
 
   const PARTS = [
-    { id: 'q1', kind: 'php', title: 'Q1 · Arrays & regex', marks: 13, scenarios: Q1, spec: specQ1, starter: () => ({ php: '<?php\n\n?>' }), model: modelQ1, checks: checksQ1, requests: () => [{}], dumpVar: s => s.v },
-    { id: 'q2', kind: 'php', title: 'Q2 · PDO', marks: 10, scenarios: Q2, spec: specQ2, starter: starterQ2, model: modelQ2, checks: checksQ2, requests: reqQ2, db: () => DB },
+    /* a scenario may bring its own spec / starter / model / checks / requests (see js/exam-final2.js); the others are the array + regex kind */
+    { id: 'q1', kind: 'php', title: 'Q1 · Arrays & regex', marks: 13, scenarios: Q1, spec: s => s.spec ? s.spec() : specQ1(s), starter: s => s.starter ? s.starter() : { php: '<?php\n\n?>' }, model: s => s.model ? s.model() : modelQ1(s), checks: s => s.checks ? s.checks() : checksQ1(s), requests: s => s.requests || [{}], dumpVar: s => s.spec ? null : s.v },
+    { id: 'q2', kind: 'php', title: 'Q2 · PDO', marks: 10, scenarios: Q2, spec: s => s.spec ? s.spec() : specQ2(s), starter: s => s.starter ? s.starter() : starterQ2(s), model: s => s.model ? s.model() : modelQ2(s), checks: s => s.checks ? s.checks() : checksQ2(s), requests: s => s.requests || reqQ2(s), db: () => DB },
     { id: 'q3', kind: 'php', title: 'Q3 · State', marks: 10, scenarios: Q3, spec: s => s.spec(), starter: s => s.starter(), model: s => s.model(), checks: s => s.checks(), requests: s => s.requests },
     { id: 'q4', kind: 'short', title: 'Q4 · Short answers', marks: 10 }
   ];
@@ -311,7 +312,7 @@ if (!isset($_SESSION["marks"]) || count($_SESSION["marks"]) == 0) {
     let rs = null;
     if (src.trim()) {
       try {
-        const run = part.dumpVar ? withDump(src, part.dumpVar(s)) : src;
+        const dv = part.dumpVar && part.dumpVar(s), run = dv ? withDump(src, dv) : src;
         rs = await PHPRUN.play(run, part.requests(s), { db: part.db ? part.db(s) : undefined });
         rs.forEach(r => { r.doc = new DOMParser().parseFromString(r.html, 'text/html'); });
       } catch (e) { rs = null; }
@@ -338,5 +339,7 @@ if (!isset($_SESSION["marks"]) || count($_SESSION["marks"]) == 0) {
     if (shortIds(1).some(id => !SHORT.find(x => x.id === id))) out.push('final q4: unknown short-answer id');
   }
 
-  return { PARTS, grade, selfTest, shortIds, DB };
+  /* helpers for the scenarios in js/exam-final2.js and the PHP drills */
+  const addScenarios = (id, list) => PARTS.find(p => p.id === id).scenarios.push(...list);
+  return { PARTS, grade, selfTest, shortIds, DB, addScenarios, H: { R, C, code, strs, tx, all, rows, esc, clean, dump } };
 })();

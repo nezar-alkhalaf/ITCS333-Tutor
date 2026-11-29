@@ -4,9 +4,12 @@ const U = (() => {
 
   /* Mini markdown: paragraphs, "- " lists, [[code]], **bold**. Input is plain text. */
   function md(src) {
-    const inline = t => esc(t)
+    /* in Arabic text, a run of Latin words (a term, a name, "ITCS333 Tutor") is isolated so the punctuation around it does not jump to the wrong side */
+    const LAT = /(?<![&#\w])[A-Za-z][\w'\u2019\/-]*(?:\.\w[\w'\u2019\/-]*)*(?: [A-Za-z0-9][\w'\u2019\/-]*(?:\.\w[\w'\u2019\/-]*)*)*/g;
+    const bidi = h => document.documentElement.dir !== 'rtl' || !/[\u0600-\u06FF]/.test(h) ? h : h.split(/(<code>[\s\S]*?<\/code>|<[^>]+>)/).map(x => x[0] === '<' ? x : x.replace(LAT, '<bdi>$&</bdi>')).join('');
+    const inline = t => bidi(esc(t)
       .replace(/\[\[(.+?)\]\](?!\])/g, (_, c) => '<code>' + c + '</code>')
-      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'));
     return String(src).trim().split(/\n\s*\n/).map(block => {
       const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
       let out = '', para = [], list = [];

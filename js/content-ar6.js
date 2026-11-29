@@ -80,13 +80,13 @@
 [[$db = new PDO("mysql:host=localhost;dbname=uob", "root", "");]]
 - أول argument هو الـ **DSN**: الـ driver ([[mysql:]])، والـ server ([[host=]])، والـ database ([[dbname=]]).
 - وبعدين الـ username والـ password.
-- [[$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);]] ← أي error في الـ SQL يرمي [[PDOException]] تقدر تمسكه.
+- [[$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);]] ← أي error في الـ SQL يرمي [[PDOException]] تقدر تمسكه. (الـ PHP 8 أصلًا يستخدم هالـ mode بشكل افتراضي، بس اكتب السطر: الكورس والامتحان يتوقعونه.)
 - المواقع الحقيقية تحط هالأسطر في ملف واحد، [[connection.php]]، وتسوي له [[require]] في كل صفحة.
 
 **2. الـ query والـ fetch**
 - [[$result = $db->query("SELECT * FROM products");]] يشغّل SELECT ويرجّع **PDOStatement**.
 - [[$row = $result->fetch()]] يعطيك الصف **الجاي** كـ array، أو [[false]] لما تخلص الصفوف. فجذي: [[while ($row = $result->fetch()) { … }]]
-- اقرا الـ columns بالاسم: [[$row["price"]]]. والـ [[fetch(PDO::FETCH_ASSOC)]] يعطي الأسماء بس (بدون keys رقمية).
+- اقرا الـ columns بالاسم: [[$row["price"]]]. وبشكل افتراضي ([[PDO::FETCH_BOTH]]) كل صف فيه keys بالأسماء و keys بالأرقام ([[$row[0]]])، والـ [[fetch(PDO::FETCH_ASSOC)]] يعطي الأسماء بس.
 - الـ [[fetchAll()]] يعطي كل الصفوف مرة وحدة، و [[count($rows)]] يعدّهم.
 
 **3. امسك الـ errors**

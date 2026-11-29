@@ -32,7 +32,7 @@ It is hosted on **GitHub Pages** from the `main` branch root. There is no server
 ## Architecture (vanilla JS)
 | File | Role |
 |---|---|
-| `index.html` | Shell. Script order matters: util, i18n, tracks, content*, content-ar*, questions*, exam, app |
+| `index.html` | Shell. Script order matters: util, i18n, tracks, content*, content-ar*, questions*, exam, exam-final, exam-final2, paper, paper-q1, paper-q2, paper-q3, drills, drills2, review, app |
 | `css/app.css` | Design tokens (cobalt accent `#2346D8`), light/dark, RTL, lesson grid with resizable sidebar |
 | `js/util.js` | `U.md` (paragraphs, `- ` / `1. ` lists, `[[inline code]]`, `**bold**`), `U.hl` highlight, `U.codeBlock`, `U.editor` (textarea over highlighted pre), `U.run` (sandboxed iframe via srcdoc), `U.hiddenFrame`, `U.store` (localStorage) |
 | `js/i18n.js` | UI strings `S.en` / `S.ar`, `I18N.t()`, `I18N.lesson(L)` merges `LESSONS_AR`, `I18N.question(q,i)` merges `QUESTIONS_AR` |
@@ -45,11 +45,19 @@ It is hosted on **GitHub Pages** from the `main` branch root. There is no server
 | `js/questions2.js` | Extra questions, each carrying its own `ar` field |
 | `js/exam.js` | `SCENARIOS` and `EXAM.PARTS` (spec, model, grade) for the mock midterm |
 | `js/exam-final.js` | `FINAL`: mock final parts (Q1 arrays/regex, Q2 PDO, Q3 state, Q4 short answers), scenarios, line-by-line PHP marking, `selfTest` |
+| `js/exam-final2.js` | More scenarios for the mock final, added with `FINAL.addScenarios`: Q1 forms + checkbox arrays (cameras, burgers, salary with extras, DVDs, from one generator), Q2 PDO (restaurants with stars, students at risk, tours by season with `execute([...])`, restock with `exec`), Q3 state (preferences cookie, cart and orders in the session, 6-hour cookie). A scenario may bring its own `spec/starter/model/checks/requests`; the part dispatches to them. In cookie and session scenarios the PHP block is above the form |
+| `js/paper.js` | `PAPER`: Paper Mode questions (exam text, drawn picture, given code, reference box, model answer, rubric rows with a bilingual "Common mistake" note and an auto-check `t`), `PAPER.check`, `PAPER.selfTest`. Each question has a `slot` (q1 form, q2 CSS, q3 JS): the real-format mock (`#exam`, exam id `real`, 25 marks / 60 min) takes one question per slot. A rubric row without `t()` is a written answer (self-graded); its `fact()` is run on the model answer to prove it is true. `PAPER.fromLesson(lesson)` turns a lesson's coding challenge into a paper question (route `#paper-lesson-<id>`, the "Try it on paper" button in each lesson): each check is one mark, any non-empty starter code is shown as "Given", and `PAPER.lessonSelfTest` runs every challenge through that path. The 2-hour paper-format mock final (exam id `finalpaper`, 7 questions) takes Q1-Q3 from the slots, Q4-Q6 from the PHP parts of `exam-final.js` via `PAPER.fromFinal` (rubric rows = that part's own line-by-line checks, typed mode = `FINAL.grade`) and Q7 from `SHORT` via `PAPER.fromShort`; `PAPER.finalSelfTest` checks all of it. Its marks for Q4-Q7 are an estimate (said in the UI) |
+| `js/paper-q1.js` | Q1 form variants (gym, library, course registration, event booking, job application) generated from a config (`PAPER.formVariant`; one bilingual row per control type in `PAPER.FORM_ROWS`), slot `q1`, 8 marks each; `PAPER.formDrill()` makes the random 3-control form for drill 2 |
+| `js/paper-q2.js` | Q2 CSS variants (shop, team, menu, courses, gallery, clinic, hotel, lab) from one page skeleton: rule 3 rotates descendant / grouping / attribute / first-child, rule 4 even or odd + `:hover`, (c) cascade rotates tie / class beats elements / two classes beat one; slot `q2`, 8 marks each. `PAPER.cssDrill()` (drill 3, three rules) and `PAPER.cascadeDrill()` (drill 5) |
+| `js/paper-q3.js` | Q3 of the real-format papers = (a) a function (3) + (b) an event handler (6). 7 function parts (`PAPER.FN`: capitalize, count longer than N, reverse each word, drop empty, add "!", total, longest) and 5 handler parts (`PAPER.HANDLERS`: submit → `<li>`, submit → `<tr>`, toggle a class, delegation remove, running total); each part carries its model, its test and its rubric rows (bilingual "Common mistake"). A row judges only its own lines (function rows see the function's source, handler rows the rest). 7 variants = pairs of parts, registered in `PAPER.QS` with slot `q3` (every variant of a slot has the same marks: 8 / 8 / 9) |
+| `js/drills.js` | `DRILLS` (`#drills`, `#drill-<id>`): one pattern in 3-5 minutes, built from the parts of `paper-q3.js` (drill 1 submit handler, drill 4 array/string function) and from small PHP "parts" in the shape of `exam-final.js` (drill 9 `new PDO` + prepared SELECT, drill 10 `setcookie` expiry, drill 11 session list table; run through `PAPER.fromFinal` / `FINAL.grade`), random each time, each drill has a module `m` and is offered on the tracks that include it, results and best clean time in `wdl:drills`; `DRILLS.selfTest` |
+| `js/drills2.js` | Drills 6 (find and fix: three exam-style bugs in a form handler, a `total()` function, a CSS block), 7 (predict the output: written answers, each verified by running the snippet) and 8 (complete the `___` blanks of a handler, `longest()` or a delegation handler); pushed onto `DRILLS.list` with `variants`, and `DRILLS.selfTest` runs every variant (the buggy/blank starter passes no row) |
+| `js/review.js` | `REVIEW`: daily review. `record(id, ok)` keeps `qstats[id] = {c, w, box, due}` (a wrong answer is due in 1 day, then 3, then 7 after right answers; a question missed before this feature counts as due), `due`, `mix` (older finished modules, stable for the day), `weakDrill` (unclean drill runs + paper misses), the streak (`wdl:streak`), `exportData` / `importData` (only `wdl:` keys, validated), and `selfTest` (restores the real progress afterwards). `app.js` draws the Today card on the home page, the `#today` route, and the Export / Import buttons in the footer and Guide |
 | `js/questions3.js`, `questions4.js` | Final-part MCQs (web, async, php, db, state, security), each with its own `ar` |
 | `js/shortanswers.js` | `SHORT`: short-answer questions with model answers and key points (EN + AR) |
 | `js/content4.js` … `content9.js` (+ `content-ar4` … `ar9`) | Final-part modules: async, php, db, state, security, web |
 | `js/php-runner.js` | `PHPRUN`: PHP 8.4 in the browser (php-wasm + PDO SQLite, lazy, pinned). Fake requests, cookies, sessions, `mysql:` DSN mapped to SQLite. See the decision in `PLAN-FINAL.md` section 2 |
-| `js/app.js` | Hash router (`#home`, `#learn`, `#lesson-<id>`, `#practice*`, `#exam`, `#guide`, hidden `#php-lab`) and views: `lab()` (web, js and php modes), `quiz()`, `helpPanel()`, `challenge()` |
+| `js/app.js` | Hash router (`#home`, `#learn`, `#lesson-<id>`, `#practice*`, `#paper`, `#paper-<id>`, `#paper-lesson-<id>`, `#today`, `#drills`, `#drill-<id>`, `#exam`, `#guide`, hidden `#php-lab`) and views: `lab()` (web, js and php modes), `quiz()`, `helpPanel()`, `challenge()` |
 
 ### Content schema (lesson)
 ```js
@@ -72,11 +80,13 @@ The Arabic entry `LESSONS_AR[id]` mirrors this shape:
 - `challenge`: `{task}`.
 
 ## Checks before every commit
+Run them all with `node tools/check.js` (it serves the site itself; `--only=align,chal,exam,routes` and `--no-php` narrow it). The list below is what it checks.
 - `node --check js/*.js`
 - Serve with `python3 -m http.server 8765`, then run a headless browser (Playwright) to:
   - open every route in **both** languages with no console errors;
   - run every challenge's model solution and confirm all checks pass;
-  - confirm every mock-exam model answer gets full marks and an empty answer gets 0 (midterm `EXAM` and final `FINAL.selfTest`).
+  - confirm every mock-exam model answer gets full marks and an empty answer gets 0 (midterm `EXAM` and final `FINAL.selfTest`);
+  - confirm `PAPER.selfTest` reports nothing (every rubric adds up to its marks, the model answer passes every row, a blank answer passes none).
 - Check that every `QUESTIONS[i]` has a matching `QUESTIONS_AR[i]`, and every lesson's Arabic `deeper` has the same length as the English one.
 
 ## Working style (Karpathy guidelines)

@@ -31,10 +31,10 @@
   const P = {
     done: () => U.store.get('done', {}),
     chal: () => U.store.get('chal', {}),
-    markDone(id) { const d = P.done(); d[id] = true; U.store.set('done', d); },
-    markChal(id) { const d = P.chal(); d[id] = true; U.store.set('chal', d); },
+    markDone(id) { const d = P.done(); d[id] = true; U.store.set('done', d); REVIEW.touch(); },
+    markChal(id) { const d = P.chal(); d[id] = true; U.store.set('chal', d); REVIEW.touch(); },
     step(id, n) { const s = U.store.get('step', {}); if (n === undefined) return s[id] || 0; s[id] = n; U.store.set('step', s); U.store.set('last', id); },
-    q(id, ok) { const s = U.store.get('qstats', {}); const r = s[id] || { c: 0, w: 0 }; ok ? r.c++ : r.w++; s[id] = r; U.store.set('qstats', s); }
+    q(id, ok) { REVIEW.record(id, ok); }
   };
   const moduleProgress = mid => { const ls = lessonsOf(mid), d = P.done(); return ls.length ? ls.filter(l => d[l.id]).length / ls.length : 0; };
 
@@ -69,8 +69,9 @@
     document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === I18N.lang()));
     const T = track();
-    $('#brandSub').textContent = trackName(T) + ' · ' + TRACKS.semester;
+    $('#brandSub').innerHTML = esc(trackName(T)) + ' · <bdi>' + esc(TRACKS.semester) + '</bdi>';
     $('#foot').textContent = t('footer', TRACKS.text(T.chapters));
+    progressTools($('#footTools'), false);
     const seg = $('#trackSeg');
     seg.setAttribute('aria-label', t('trackLabel'));
     seg.innerHTML = TRACKS.list.map(x => `<button type="button" data-track="${x.id}" aria-pressed="${x.id === T.id}">${esc(trackName(x))}</button>`).join('');
@@ -114,6 +115,13 @@
         <div class="console" data-empty="${esc(t('consoleEmpty'))}" aria-live="polite" ${mode === 'js' ? 'style="max-height:none;min-height:200px"' : ''}></div></div>
     </div>`);
     host.appendChild(wrap);
+    /* phones: one panel at a time, a Code / Result switch (CSS shows the switch and the chosen panel only at 720px and below) */
+    const panels = [...wrap.children].filter(x => x.classList.contains('panel'));
+    panels[0].dataset.p = 'code'; panels[1].dataset.p = 'result'; wrap.dataset.view = 'code';
+    const sw = h(`<div class="lab-switch seg" role="group" aria-label="${esc(t('labView'))}"><button type="button" aria-pressed="true" data-v="code">${t('labCode')}</button><button type="button" aria-pressed="false" data-v="result">${mode === 'js' ? t('console') : t('result')}</button></div>`);
+    const setView = v => { wrap.dataset.view = v; sw.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v)); };
+    sw.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
+    wrap.insertBefore(sw, wrap.firstChild);
     const tabs = $('.tabs', wrap), eds = $('.eds', wrap), editors = {};
     const initial = {};
     langs.forEach((l, i) => {
@@ -132,7 +140,7 @@
     const values = () => { const v = Object.assign({ html: '', css: '', js: '' }, opts.fixed || {}); langs.forEach(l => v[l] = editors[l].get()); return v; };
     let runIt = () => U.run(values(), iframe, con);
     if (isPhp) runIt = phpPanel(host, wrap, cfg, values);
-    $('[data-act=run]', wrap).addEventListener('click', () => runIt());
+    $('[data-act=run]', wrap).addEventListener('click', () => { runIt(); if (matchMedia('(max-width: 720px)').matches) setView('result'); });
     $('[data-act=layout]', wrap).addEventListener('click', () => {
       if (mode === 'js') return;
       const on = !wrap.classList.contains('stack');
@@ -393,7 +401,7 @@ $user = $stmt->fetch();
     app.innerHTML = `
     <section class="hero">
       <div>
-        <span class="chip">ITCS333 · ${esc(trackName(T))}${TRACKS.isFull(T) ? '' : ': ' + esc(TRACKS.text(T.scopeNote))}</span>
+        <span class="chip">ITCS333 · ${esc(trackName(T))}</span>
         <h1 style="margin-top:14px">${t('heroTitle')}</h1>
         <p class="lead">${ls.length ? t('heroLead', ls.length, esc(TRACKS.text(T.scopeNote)), hasExam) : t('trackEmpty')}</p>
         ${examLine(T)}
@@ -405,6 +413,7 @@ $user = $stmt->fetch();
       </div>
       <div class="hero-code">${sample}</div>
     </section>
+    ${todayCard()}
     <div class="quick">
       <a href="#learn"><div class="card"><h3>${t('qLearnT')}</h3><p class="muted small">${t('qLearnD', S.modules.length, ls.length)}</p></div></a>
       <a href="#practice"><div class="card"><h3>${t('qPracT')}</h3><p class="muted small">${t('qPracD', hasQ)}</p></div></a>
@@ -419,6 +428,59 @@ $user = $stmt->fetch();
         <h3>${esc(I18N.modTitle(m))}</h3><p class="small muted" style="margin:0">${esc(I18N.modBlurb(m))}</p>
         <div class="bar" aria-label="progress"><span style="width:${Math.round(moduleProgress(m.id) * 100)}%"></span></div>
       </a>`).join('')}</div>`;
+  }
+
+  /* ---------- Today: daily review, streak, export / import ---------- */
+  function todayPlan() {
+    const S = scope(), T = S.T, done = P.done();
+    const qs = QUESTIONS.map((q, i) => I18N.question(q, i)).filter(q => TRACKS.hasModule(T, q.m));
+    const dueQs = REVIEW.due(qs).slice(0, 8);
+    const fin = new Set(S.modules.filter(m => { const ls = S.of(m.id); return ls.length && ls.every(l => done[l.id]); }).map(m => m.id));
+    if (!fin.size) S.modules.forEach(m => { if (S.of(m.id).some(l => done[l.id])) fin.add(m.id); });
+    const mixQs = REVIEW.mix(qs, fin, dueQs.length >= 8 ? 2 : 3, dueQs.map(q => q.id));
+    const started = Object.keys(done).length > 0 || U.store.get('drills', []).length > 0;
+    const drill = started ? REVIEW.weakDrill(DRILLS.list.filter(dr => TRACKS.hasModule(T, dr.m)), U.store.get('drills', []), U.store.get('papers', [])) : null;
+    const td = U.store.get('today', {});
+    return { qs: dueQs.concat(mixQs), due: dueQs.length, mix: mixQs.length, setDone: td.day === REVIEW.dayKey() && !!td.set, drill };
+  }
+  function todayCard() {
+    const pl = todayPlan(), st = REVIEW.streak();
+    if (!(pl.due || (!pl.setDone && pl.mix) || pl.drill)) return '';
+    return `<section class="today-card"><div><h2 style="margin:0 0 4px">${t('todayH')}</h2><p class="muted" style="margin:0">${t('todayCardLead', pl.due, pl.setDone ? 0 : pl.mix)}</p></div>
+      <div class="row"><span class="chip ${st.n ? 'done' : ''}">${t('streakN', st.n)}</span><a class="btn primary" href="#today">${t('todayStart')}</a></div></section>`;
+  }
+  function viewToday() {
+    const pl = todayPlan(), st = REVIEW.streak();
+    app.innerHTML = `<h1>${t('todayH')}</h1><p class="muted" style="max-width:70ch">${t('todayLead')}</p>
+      <div class="row" style="margin-bottom:14px"><span class="chip ${st.n ? 'done' : ''}">${t('streakN', st.n)}</span>${st.best > 1 ? `<span class="chip">${t('streakBest', st.best)}</span>` : ''}</div>
+      <h2>${t('todayReview')}</h2><p class="muted small">${t('todayCounts', pl.due, pl.mix)}</p><div id="tqz"></div>
+      <h2>${t('todayDrill')}</h2><div id="tdr"></div>`;
+    const qh = $('#tqz');
+    if (!pl.qs.length) qh.innerHTML = `<div class="note">${t('todayNothing')}</div>`;
+    else {
+      if (pl.setDone) qh.appendChild(h(`<div class="done-banner">${t('todaySetDone')}</div>`));
+      const set = pl.qs.map(q => { const order = shuffle(q.o.map((o, i) => i)); return Object.assign({}, q, { o: order.map(i => q.o[i]), a: order.indexOf(q.a) }); });
+      quiz(qh, set, { score: true, number: true, onDone: () => { U.store.set('today', { day: REVIEW.dayKey(), set: true }); qh.appendChild(h(`<div class="done-banner">${t('todaySetDone')}</div>`)); } });
+    }
+    const dh = $('#tdr'), dr = pl.drill && pl.drill.drill;
+    dh.innerHTML = dr ? `<div class="lesson-list"><a class="lesson-link" href="#drill-${dr.id}"><span class="t">${dr.n}. ${esc(dr.title[I18N.isAr() ? 'ar' : 'en'])}<span class="muted small" style="display:block;font-weight:400">${esc(dr.blurb[I18N.isAr() ? 'ar' : 'en'])}</span></span><span class="row" style="gap:6px"><span class="chip">${dr.min} ${t('min')}</span><span class="chip">${t({ weak: 'whyWeak', new: 'whyNew', rotate: 'whyRotate' }[pl.drill.why])}</span></span></a></div>` : `<div class="note">${t('todayNothing')}</div>`;
+  }
+  /* export / import of the saved progress; host gets the buttons (and a heading when full is true) */
+  function progressTools(host, full) {
+    host.innerHTML = (full ? `<h2>${t('progH')}</h2><p class="muted small" style="max-width:70ch">${t('progLead')}</p>` : '') +
+      `<div class="row" style="justify-content:center"><button class="btn small" data-x type="button">${t('exportBtn')}</button><button class="btn small" data-i type="button">${t('importBtn')}</button><input type="file" accept="application/json,.json" hidden><span class="muted small" role="status"></span></div>`;
+    const file = $('input[type=file]', host), msg = $('[role=status]', host);
+    $('[data-x]', host).addEventListener('click', () => {
+      const a = document.createElement('a'), url = URL.createObjectURL(new Blob([REVIEW.exportData()], { type: 'application/json' }));
+      a.href = url; a.download = 'itcs333-progress-' + REVIEW.dayKey() + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+      msg.textContent = t('exportDone');
+    });
+    $('[data-i]', host).addEventListener('click', () => file.click());
+    file.addEventListener('change', async () => {
+      const f = file.files[0]; file.value = ''; if (!f) return;
+      if (!confirm(t('importConfirm'))) return;
+      try { const n = REVIEW.importData(await f.text()); msg.textContent = t('importDone', n); setTimeout(() => { paintChrome(); route(); }, 1500); } catch (e) { msg.textContent = t('importBad'); }
+    });
   }
 
   function viewLearn() {
@@ -458,6 +520,7 @@ $user = $stmt->fetch();
       </div>
       ${outside ? `<div class="note scope-note">${t('notInTrack', esc(trackName(T)), owner ? esc(trackName(owner)) : '')}${owner ? ` <button class="btn small" type="button" id="scopeSwitch">${t('switchTo', esc(trackName(owner)))}</button>` : ''}</div>` : ''}
       <h1 style="font-size:clamp(1.6rem,3.4vw,2.4rem)">${esc(L.title)}</h1>
+      ${idx === 0 && S.modules.length && S.modules[0].id === m.id ? `<p class="small muted" style="margin:-6px 0 12px"><a href="#guide">${t('howStudy')}</a></p>` : ''}
       <div class="lesson-wrap ${U.store.get('sideHidden', false) ? 'side-hidden' : ''}" style="--side-w:${U.store.get('sideW', 228)}px"><button class="side-rail" id="sideOpen" type="button" title="${t('showMenu')}" aria-label="${t('showMenu')}" aria-controls="lessonSide"><span aria-hidden="true">☰</span><span class="rail-text">${t('menu')}</span></button><aside class="lesson-side" id="lessonSide"><div class="side-head"><span>☰ ${t('menu')}</span><button class="btn small" id="sideClose" type="button" title="${t('hideMenu')}" aria-label="${t('hideMenu')}" aria-controls="lessonSide">${I18N.isAr() ? '»' : '«'} ${t('hideShort')}</button></div><div class="side-resize" id="sideResize" role="separator" aria-orientation="vertical" aria-label="${t('resizeMenu')}" tabindex="0" title="${t('resizeMenu')}"></div><div class="side-label">${t('thisLesson')}</div><ol class="steps">${STEP_NAMES.map((n, i) => `<li><button type="button" data-step="${i}">${I18N.stepName(i)}</button></li>`).join('')}</ol>
         <div class="side-label" style="margin-top:18px">${t('allChapters')}</div><nav class="course-map" aria-label="${t('allChapters')}">${courseMap}</nav>
         <p class="small muted kbd-hint">${t('keysHint')}</p></aside>
@@ -500,7 +563,7 @@ $user = $stmt->fetch();
         add('<h2>' + SN(7) + '</h2><p class="muted">' + t('recallLead') + '</p>');
         const qh = document.createElement('div'); body.appendChild(qh);
         quiz(qh, L.recall, { score: true, number: true, onDone: () => P.markDone(id) });
-        if (L.challenge) { add('<h3 style="margin-top:24px">' + t('codingChallenge') + '</h3>'); const ch = document.createElement('div'); body.appendChild(ch); challenge(ch, L.challenge, id); }
+        if (L.challenge) { add('<h3 style="margin-top:24px">' + t('codingChallenge') + '</h3>'); add(`<div class="paper-try"><a class="btn" href="#paper-lesson-${id}" data-paper-try>${t('paperTry')}</a><span class="muted small">${t('paperTryNote')}</span></div>`); body.querySelector('[data-paper-try]').addEventListener('click', () => P.step(id, 7)); const ch = document.createElement('div'); body.appendChild(ch); challenge(ch, L.challenge, id); }
         const next = list[idx + 1];
         add(`<div class="done-banner"><span>${next ? t('nextLessonBanner', esc(I18N.lesson(next).title)) : t(hasExam ? 'lastLesson' : 'lastLessonNoExam')}</span><a class="btn" href="#${next ? 'lesson-' + next.id : endHref}">${next ? t('goNext') : t(hasExam ? 'startMock' : 'backToLessons')}</a></div>`);
       }
@@ -552,9 +615,9 @@ $user = $stmt->fetch();
   }
 
   /* ----- Practice ----- */
-  const PTABS = [['practice', 'ptQuiz'], ['practice-short', 'ptShort'], ['practice-puzzles', 'ptPuz'], ['practice-exam', 'ptRand'], ['practice-challenges', 'ptChal'], ['practice-playground', 'ptPlay']];
+  const PTABS = [['practice', 'ptQuiz'], ['practice-short', 'ptShort'], ['practice-puzzles', 'ptPuz'], ['practice-exam', 'ptRand'], ['practice-challenges', 'ptChal'], ['paper', 'ptPaper'], ['drills', 'ptDrills'], ['practice-playground', 'ptPlay']];
   /* a practice tab is offered when the current track has what it needs (it still opens by direct link) */
-  const PTAB_OK = { 'practice-short': T => SHORT.some(x => TRACKS.hasModule(T, x.m)), 'practice-puzzles': T => TRACKS.hasModule(T, PUZZLE_MODULE), 'practice-exam': T => EXAMS.some(e => e.random && TRACKS.hasExam(T, e.id)) };
+  const PTAB_OK = { 'practice-short': T => SHORT.some(x => TRACKS.hasModule(T, x.m)), 'practice-puzzles': T => TRACKS.hasModule(T, PUZZLE_MODULE), 'practice-exam': T => EXAMS.some(e => e.random && TRACKS.hasExam(T, e.id)), paper: T => PAPER.QS.some(q => TRACKS.hasModule(T, q.m)), drills: T => DRILLS.list.some(dr => TRACKS.hasModule(T, dr.m)) };
   function practiceShell(active) {
     const T = track(), tabs = PTABS.filter(([k]) => k === active || !PTAB_OK[k] || PTAB_OK[k](T));
     app.innerHTML = `<h1>${t('practiceH')}</h1><div class="toolbar"><div class="seg" role="group" aria-label="Practice type">${tabs.map(([k, n]) => `<button type="button" aria-pressed="${k === active}" data-k="${k}">${t(n)}</button>`).join('')}</div></div><div id="pbody"></div>`;
@@ -747,10 +810,230 @@ $user = $stmt->fetch();
     host.querySelectorAll('[data-l]').forEach(a => a.addEventListener('click', () => P.step(a.dataset.l, 7)));
   }
 
+  /* ----- Paper Mode (js/paper.js): write on paper, then self-grade with the rubric ----- */
+  const paperQs = () => PAPER.QS.filter(q => TRACKS.hasModule(track(), q.m));
+  const skillName = s => s.replace(/-/g, ' ');
+  /* a paper question: a PAPER.QS entry, or "lesson-<id>" = that lesson's coding challenge on paper (B3) */
+  const paperQ = id => {
+    if (id.startsWith('drill-')) { const dr = DRILLS.byId(id.slice(6)); return dr ? dr.make() : null; }
+    if (!id.startsWith('lesson-')) return PAPER.QS.find(x => x.id === id);
+    const L = LESSONS.find(l => l.id === id.slice(7));
+    return L && L.challenge ? PAPER.fromLesson(L) : null;
+  };
+  const paperTitle = id => { const q = id.startsWith('lesson-') ? { title: (LESSONS.find(l => l.id === id.slice(7)) || {}).title || id } : PAPER.QS.find(y => y.id === id); return q ? q.title : id; };
+  function paperHistory(rows) {
+    if (!rows.length) return '';
+    return `<h2 style="margin-top:30px">${t('paperHist')}</h2><table class="history"><thead><tr><th>${t('thDate')}</th><th>${t('paperQ')}</th><th>${t('thTotal')}</th><th>${t('paperLost')}</th></tr></thead><tbody>${rows.slice(-10).reverse().map(x => {
+      return `<tr><td>${esc(new Date(x.date).toLocaleString())}</td><td>${esc(paperTitle(x.id))}</td><td><strong>${x.got}/${x.marks}</strong></td><td>${x.miss.length ? x.miss.map(s => `<span class="chip">${esc(skillName(s))}</span>`).join(' ') : '—'}</td></tr>`;
+    }).join('')}</tbody></table>`;
+  }
+  function viewPaper() {
+    const host = practiceShell('paper'), qs = paperQs(), hist = U.store.get('papers', []);
+    host.innerHTML = `<p class="muted" style="max-width:70ch">${t('paperLead')}</p>` + (qs.length ? `<div class="lesson-list">${qs.map(q => {
+      const mine = hist.filter(x => x.id === q.id), best = mine.length ? Math.max(...mine.map(x => x.got)) : null;
+      return `<a class="lesson-link" href="#paper-${q.id}"><span class="t">${esc(q.title)}</span><span class="row" style="gap:6px"><span class="chip">${t('paperMarks', q.marks)} · ${q.min} ${t('min')}</span>${best === null ? '' : `<span class="chip done">${t('paperBest')} ${best}/${q.marks}</span>`}</span></a>`;
+    }).join('')}</div>` : `<div class="note">${t('paperNone')}</div>`) + paperHistory(hist);
+  }
+  function paperSheet(q, quiet) {
+    const pic = q.picture ? `<figure class="paper-pic"><iframe title="Picture" tabindex="-1" inert sandbox="" style="height:${q.picture.height || 360}px" srcdoc="${esc('<!DOCTYPE html><html><head><meta charset="UTF-8"><style>' + (q.picture.css || '') + '</style></head><body>' + q.picture.html + '</body></html>')}"></iframe><figcaption>Picture</figcaption></figure>` : '';
+    return `<article class="paper" dir="ltr" lang="en">
+      ${I18N.isAr() && !quiet ? `<div class="note no-print" dir="rtl" lang="ar">${t('examEnglish')}</div>` : ''}
+      <header class="paper-head"><span>ITCS333</span><strong>${esc(q.title)}</strong><span>[${q.marks} marks]</span></header>
+      <div class="paper-text">${md(q.text)}</div>${pic}
+      ${[].concat(q.given || []).length ? `<div class="paper-box"><div class="s-title">Given</div>${[].concat(q.given).map(g => U.codeBlock(g.lang, g.code)).join('')}</div>` : ''}
+      ${q.ref ? `<aside class="paper-box paper-ref"><div class="s-title">Reference</div><ul>${q.ref.map(r => `<li>${strip(r)}</li>`).join('')}</ul></aside>` : ''}
+      <div class="write-space" style="--lines:${Math.max(12, q.marks * 3)}" aria-hidden="true"></div>
+    </article>`;
+  }
+  function viewPaperQ(id) {
+    const q = paperQ(id);
+    if (!q) { location.hash = 'paper'; return; }
+    const start = Date.now();
+    app.innerHTML = `<div class="toolbar no-print" style="justify-content:space-between"><a class="btn ghost" href="${q.lesson ? '#lesson-' + q.lesson : q.drill ? '#drills' : '#paper'}">${q.lesson ? t('paperBackLesson') : q.drill ? t('drillBack') : t('paperBack')}</a>
+      <div class="row"><label class="switch"><input type="checkbox" id="ptimed" checked> ${t('paperTimer', q.min)}</label><span class="timer" id="timer" aria-live="off"></span>
+      <button class="btn" id="pprint" type="button">${t('paperPrint')}</button><button class="btn primary" id="pdone" type="button">${t('paperFinished')}</button></div></div>
+      <p class="muted small no-print">${t('paperHowTo')}</p>
+      <div class="note no-print" id="timeup" role="status" hidden>${t('paperTimeUp')}</div>
+      ${paperSheet(q)}<div id="pmark" class="no-print"></div>`;
+    const total = q.min * 60, timer = $('#timer');
+    const tick = () => {
+      const left = Math.max(0, total - Math.floor((Date.now() - start) / 1000));
+      timer.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+      timer.classList.toggle('low', left < 120);
+      if (left === 0) { clearInterval(timerId); $('#timeup').hidden = false; }
+    };
+    const startTimer = () => { clearInterval(timerId); timerId = setInterval(tick, 1000); tick(); };
+    startTimer();
+    $('#ptimed').addEventListener('change', e => { timer.hidden = !e.target.checked; if (e.target.checked) startTimer(); else clearInterval(timerId); });
+    $('#pprint').addEventListener('click', () => window.print());
+    $('#pdone').addEventListener('click', () => {
+      clearInterval(timerId);
+      const secs = Math.round((Date.now() - start) / 1000), timed = $('#ptimed').checked;
+      $('#pdone').disabled = true; $('#ptimed').disabled = true;
+      paperMark(q, $('#pmark'), { secs, timed });
+      $('#pmark').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+  /* the pieces of the marking page, shared by one question (#paper-<id>) and the real-format mock */
+  const paperModel = q => {
+    const ar = I18N.isAr(), view = q.modelView || q.tabs.filter(k => q.model[k]).map(k => ({ lang: k, code: q.model[k] }));
+    return (q.modelNote ? `<div class="note">${md(ar ? q.modelNote.ar : q.modelNote.en)}</div>` : '') + `<div dir="ltr">${view.map(v => U.codeBlock(v.lang, v.code)).join('')}</div>`;
+  };
+  const paperRubric = q => {
+    const ar = I18N.isAr();
+    return `<ol class="rubric">${q.rubric.map((r, i) => `<li><label class="rubric-row"><input type="checkbox" data-i="${i}"><span class="pts">${r.pts}</span><span>${strip(ar ? r.ar : r.d)}</span></label>
+      ${r.miss ? `<div class="rubric-miss"><strong>${t('paperMistake')}:</strong> ${strip(ar ? r.missAr : r.miss)}</div>` : ''}</li>`).join('')}</ol>`;
+  };
+  const ticks = box => [...box.querySelectorAll('.rubric input')];
+  const rubricScore = (q, box) => ticks(box).reduce((a, b) => a + (b.checked ? q.rubric[+b.dataset.i].pts : 0), 0);
+  const rubricMiss = (q, box) => ticks(box).filter(b => !b.checked).map(b => q.rubric[+b.dataset.i].skill);
+  const skillChips = miss => miss.length ? `${t('paperLost')}: ${[...new Set(miss)].map(sk => `<span class="chip">${esc(skillName(sk))}</span>`).join(' ')}` : t('paperFull');
+  /* "Type it to check": locked until the student has graded their own paper */
+  function paperTyped(q) {
+    if (q.noTyped) return { el: h('<div></div>'), unlock() {} };
+    const ar = I18N.isAr();
+    const el = h(`<div class="ptyped"><h3>${t('paperType')}</h3><p class="muted small" data-note>${t('paperTypeLocked')}</p><div class="row"><button class="btn" data-open type="button" disabled>${t('paperType')}</button></div><div data-out></div></div>`);
+    const open = $('[data-open]', el), out = $('[data-out]', el);
+    open.addEventListener('click', () => {
+      open.disabled = true;
+      out.innerHTML = `<div data-lab></div><div class="row"><button class="btn primary" data-check type="button">${t('paperCheck')}</button></div><div class="checks" aria-live="polite" data-res></div>`;
+      const cfg = Object.assign({}, q.starter, q.labExtra), fixed = {};
+      if (q.mode) cfg.mode = q.mode;
+      q.tabs.forEach(k => { cfg[k] = q.starter[k] || ''; });
+      Object.keys(q.starter).forEach(k => { if (!q.tabs.includes(k)) fixed[k] = q.starter[k]; });
+      const L = lab($('[data-lab]', out), cfg, { tabs: q.tabs.slice(), fixed, height: 320 });
+      $('[data-check]', out).addEventListener('click', async () => {
+        const res = await PAPER.check(q, L.values(), frame()), box = $('[data-res]', out);
+        const auto = q.rubric.map((r, i) => ({ r, ok: res[i] })).filter(x => x.ok !== null), manual = q.rubric.length - auto.length;
+        renderChecks(box, auto.map(x => ({ d: ar ? x.r.ar : x.r.d, ok: x.ok })));
+        box.insertBefore(h(`<p class="muted small">${t('paperAuto', auto.filter(x => x.ok).length, auto.length)}${manual ? ' ' + t('paperManual', manual) : ''}</p>`), box.firstChild);
+      });
+    });
+    return { el, unlock() { open.disabled = false; $('[data-note]', el).textContent = t('paperTypeLead'); } };
+  }
+  function paperMark(q, host, info) {
+    host.innerHTML = `<section class="paper-mark">
+      <h2>${t('paperModel')}</h2>${paperModel(q)}
+      <h2>${t('paperRubric')}</h2><p class="muted small">${t('paperRubricLead')}</p>${paperRubric(q)}
+      <div class="row"><span class="score-pill" id="pscore">0 / ${q.marks}</span><button class="btn primary" id="psave" type="button">${t('paperSave')}</button><span class="muted small" id="psaved" role="status"></span></div>
+      <p class="small" id="pskills" hidden></p><div id="ptypedhost"></div></section>`;
+    const sec = $('.paper-mark', host), typed = paperTyped(q);
+    $('#ptypedhost', sec).appendChild(typed.el);
+    sec.addEventListener('change', e => { if (e.target.matches('.rubric input')) $('#pscore').textContent = rubricScore(q, sec) + ' / ' + q.marks; });
+    $('#psave').addEventListener('click', () => {
+      const miss = [...new Set(rubricMiss(q, sec))], key = q.drill ? 'drills' : 'papers', hist = U.store.get(key, []), got = rubricScore(q, sec);
+      const row = { id: q.id, date: Date.now(), got, marks: q.marks, miss, secs: info.secs, timed: info.timed };
+      if (q.drill) { row.drill = q.drill; row.clean = got === q.marks; }
+      hist.push(row); U.store.set(key, hist);
+      REVIEW.touch();
+      ticks(sec).forEach(b => { b.disabled = true; });
+      $('#psave').disabled = true;
+      $('#psaved').textContent = t('paperSaved', Math.round(info.secs / 60));
+      const sk = $('#pskills'); sk.innerHTML = skillChips(miss) + (q.drill ? drillNote(q, hist, row) : ''); sk.hidden = false;
+      typed.unlock();
+    });
+  }
+
+  /* ----- Drills (js/drills.js) ----- */
+  const clock = secs => Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
+  const bestClean = (hist, id) => { const c = hist.filter(x => x.drill === id && x.clean); return c.length ? Math.min(...c.map(x => x.secs)) : null; };
+  function drillNote(q, hist, row) {
+    const best = bestClean(hist, q.drill);
+    return `<div class="note" style="margin-top:10px">${row.clean ? (row.secs < q.min * 60 ? t('drillReached', q.min) : t('drillClean', clock(row.secs))) : t('drillMistakes')} ${best === null ? '' : t('drillBest') + ': <strong>' + clock(best) + '</strong>.'} <a href="#drill-${q.drill}">${t('drillAnother')}</a></div>`;
+  }
+  function viewDrills() {
+    const host = practiceShell('drills'), hist = U.store.get('drills', []);
+    const T = track(), mine0 = DRILLS.list.filter(dr => TRACKS.hasModule(T, dr.m));
+    host.innerHTML = `<p class="muted" style="max-width:70ch">${t('drillsLead')}</p>${mine0.length ? '' : '<div class="note">' + t('trackEmpty') + '</div>'}<div class="lesson-list">${mine0.map(dr => {
+      const mine = hist.filter(x => x.drill === dr.id), best = bestClean(hist, dr.id), tr = k => dr[k][I18N.isAr() ? 'ar' : 'en'];
+      return `<a class="lesson-link" href="#drill-${dr.id}"><span class="t">${dr.n}. ${esc(tr('title'))}<span class="muted small" style="display:block;font-weight:400">${esc(tr('blurb'))}</span></span><span class="row" style="gap:6px"><span class="chip">${dr.min} ${t('min')}</span>${best === null ? `<span class="chip">${t('drillNone')}</span>` : `<span class="chip done">${t('drillBest')} ${clock(best)}</span>`}<span class="chip">${t('drillRuns', mine.length)}</span></span></a>`;
+    }).join('')}</div>` + (hist.length ? `<h2 style="margin-top:30px">${t('attempts')}</h2><table class="history"><thead><tr><th>${t('thDate')}</th><th>${t('paperQ')}</th><th>${t('drillTime')}</th><th>${t('thTotal')}</th><th>${t('paperLost')}</th></tr></thead><tbody>${hist.slice(-10).reverse().map(x => `<tr><td>${esc(new Date(x.date).toLocaleString())}</td><td>${esc(DRILLS.byId(x.drill) ? DRILLS.byId(x.drill).title.en : x.drill)}</td><td>${clock(x.secs)}</td><td><strong>${x.got}/${x.marks}</strong>${x.clean ? ' ✓' : ''}</td><td>${x.miss.length ? x.miss.map(sk => `<span class="chip">${esc(skillName(sk))}</span>`).join(' ') : '—'}</td></tr>`).join('')}</tbody></table>` : '');
+  }
+
+  /* ----- Real-format mock (2026-27): Q1 form from a picture + Q2 CSS + Q3 JavaScript, 25 marks, 60 minutes ----- */
+  const realHistory = rows => rows.length ? `<h2 style="margin-top:30px">${t('attempts')}</h2><table class="history"><thead><tr><th>${t('thDate')}</th>${rows[0].p.map((v, i) => `<th>Q${i + 1}</th>`).join('')}<th>${t('thTotal')}</th><th>${t('paperLost')}</th></tr></thead><tbody>${rows.slice(-10).reverse().map(x => `<tr><td>${esc(new Date(x.date).toLocaleString())}</td>${x.p.map((v, i) => `<td>${v}/${x.marks[i]}</td>`).join('')}<td><strong>${x.total}/${x.marks.reduce((a, b) => a + b, 0)}</strong></td><td>${x.miss.length ? x.miss.map(sk => `<span class="chip">${esc(skillName(sk))}</span>`).join(' ') : '—'}</td></tr>`).join('')}</tbody></table>` : '';
+  /* Two paper-format mocks share one flow. cfg: title(), key (history in localStorage), secs (null = the sum of the questions' minutes), qs() */
+  const slotQ = sl => { const pool = PAPER.QS.filter(q => q.slot === sl); return pool[Math.floor(Math.random() * pool.length)]; };
+  const pickOf = a => a[Math.floor(Math.random() * a.length)];
+  const PEXAM = {
+    real: { title: () => t('realH'), lead: () => t('realLead'), timer: () => t('timer60'), key: 'realExams', secs: null, qs: () => ['q1', 'q2', 'q3'].map(slotQ) },
+    finalpaper: {
+      title: () => t('finalPaperH'), lead: () => t('finalPaperLead'), timer: () => t('timer120'), key: 'finalPapers', secs: 7200,
+      /* Q1-Q3 as in the real-format mock, Q4-Q6 from the PHP parts of the typed mock final, Q7 two short answers */
+      qs: () => [...['q1', 'q2', 'q3'].map(slotQ), ...FINAL.PARTS.filter(p => p.kind === 'php').map((p, i) => PAPER.fromFinal(p, pickOf(p.scenarios), 4 + i)),
+        PAPER.fromShort(FINAL.shortIds(1 + Math.floor(Math.random() * 100000)), FINAL.PARTS.find(p => p.kind === 'short').marks, 7)]
+    }
+  };
+  function viewPaperExam(kind, head) {
+    const C = PEXAM[kind];
+    app.innerHTML = `${head}<h1>${C.title()}</h1><p class="muted" style="max-width:70ch">${C.lead()}</p>
+      <div class="card" style="max-width:720px"><div class="toolbar" style="margin:0">
+        <label class="switch"><input type="checkbox" id="rtimed" checked> ${C.timer()}</label>
+        <button class="btn primary" id="rstart" type="button">${t('startExam')}</button></div></div>
+      ${realHistory(U.store.get(C.key, []))}`;
+    $('#rstart').addEventListener('click', () => paperExamRun(kind, $('#rtimed').checked));
+  }
+  const viewReal = head => viewPaperExam('real', head);
+  const viewFinalPaper = head => viewPaperExam('finalpaper', head);
+  function paperExamRun(kind, timed) {
+    const C = PEXAM[kind], qs = C.qs();
+    const total = C.secs || qs.reduce((a, q) => a + q.min, 0) * 60, start = Date.now();
+    app.innerHTML = `<div class="toolbar no-print" style="justify-content:space-between"><h2 style="margin:0">${C.title()}</h2>
+      <div class="row">${timed ? '<span class="timer" id="timer" aria-live="off"></span>' : ''}<button class="btn" id="pprint" type="button">${t('paperPrint')}</button><button class="btn primary" id="pdone" type="button">${t('paperFinished')}</button></div></div>
+      <p class="muted small no-print">${t('paperHowTo')}</p>
+      <div class="note no-print" id="timeup" role="status" hidden>${t('paperTimeUp')}</div>
+      ${I18N.isAr() ? `<div class="note no-print" dir="rtl" lang="ar">${t('examEnglish')}</div>` : ''}
+      ${qs.map(q => paperSheet(q, true)).join('')}<div id="rmark" class="no-print"></div>`;
+    if (timed) {
+      const timer = $('#timer');
+      const tick = () => {
+        const left = Math.max(0, total - Math.floor((Date.now() - start) / 1000));
+        timer.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+        timer.classList.toggle('low', left < total / 12);
+        if (left === 0) { clearInterval(timerId); $('#timeup').hidden = false; }
+      };
+      clearInterval(timerId); timerId = setInterval(tick, 1000); tick();
+    }
+    $('#pprint').addEventListener('click', () => window.print());
+    $('#pdone').addEventListener('click', () => {
+      clearInterval(timerId); $('#pdone').disabled = true;
+      realMark(qs, $('#rmark'), { secs: Math.round((Date.now() - start) / 1000), timed, kind });
+      $('#rmark').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+  function realMark(qs, host, info) {
+    const C = PEXAM[info.kind], marks = qs.map(q => q.marks), all = marks.reduce((a, b) => a + b, 0);
+    host.innerHTML = `<section class="paper-mark"><div class="result-head"><div class="big-score"><span id="rtotal">0</span><small> / ${all}</small></div><div><h2 style="margin:0">${C.title()}</h2><p class="muted" style="margin:0" id="rparts"></p></div></div>
+      ${info.kind === 'finalpaper' ? `<div class="note">${t('finalEstimate')}</div>` : ''}<p class="muted small">${t('paperRubricLead')}</p>
+      ${qs.map(q => `<div class="card rq" style="margin-bottom:18px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(q.title)}</h2><span class="score-pill">0 / ${q.marks}</span></div>
+        <h3>${t('paperModel')}</h3>${paperModel(q)}<h3>${t('paperRubric')}</h3>${paperRubric(q)}<div data-typed></div></div>`).join('')}
+      <div class="row"><button class="btn primary" id="rsave" type="button">${t('paperSave')}</button><span class="muted small" id="rsaved" role="status"></span></div>
+      <p class="small" id="rskills" hidden></p></section>`;
+    const boxes = [...host.querySelectorAll('.rq')], typed = qs.map((q, i) => { const ty = paperTyped(q); $('[data-typed]', boxes[i]).appendChild(ty.el); return ty; });
+    const paint = () => {
+      const p = qs.map((q, i) => rubricScore(q, boxes[i]));
+      boxes.forEach((b, i) => { $('.score-pill', b).textContent = p[i] + ' / ' + marks[i]; });
+      $('#rtotal').textContent = p.reduce((a, c) => a + c, 0);
+      $('#rparts').textContent = qs.map((q, i) => 'Q' + (i + 1) + ' ' + p[i] + '/' + marks[i]).join(' · ') + ' · ' + Math.round(info.secs / 60) + ' ' + t('min');
+      return p;
+    };
+    host.addEventListener('change', e => { if (e.target.matches('.rubric input')) paint(); });
+    paint();
+    $('#rsave').addEventListener('click', () => {
+      const p = paint(), miss = [...new Set(qs.flatMap((q, i) => rubricMiss(q, boxes[i])))], hist = U.store.get(C.key, []);
+      hist.push({ date: Date.now(), ids: qs.map(q => q.id), p, marks, total: p.reduce((a, b) => a + b, 0), miss, secs: info.secs, timed: info.timed });
+      U.store.set(C.key, hist);
+      boxes.forEach(b => ticks(b).forEach(x => { x.disabled = true; }));
+      $('#rsave').disabled = true; $('#rsaved').textContent = t('paperSaved', Math.round(info.secs / 60));
+      const sk = $('#rskills'); sk.innerHTML = skillChips(miss); sk.hidden = false;
+      typed.forEach(ty => ty.unlock());
+    });
+  }
+
   /* ----- Mock exam ----- */
   let timerId = null;
   /* Mock exams. id matches "exams" in js/tracks.js. view(head) draws the start page; random(host) draws one random question. */
-  const EXAMS = [{ id: 'final', name: () => t('mockFinalH'), view: viewFinal, random: randomFinal }, { id: 'midterm', name: () => t('mockH'), view: viewMidterm, random: randomMidterm }];
+  const EXAMS = [{ id: 'finalpaper', name: () => t('finalPaperName'), view: viewFinalPaper }, { id: 'final', name: () => t('finalTypedName'), view: viewFinal, random: randomFinal }, { id: 'real', name: () => t('realName'), view: viewReal }, { id: 'midterm', name: () => t('mockOldName'), view: viewMidterm, random: randomMidterm }];
   function viewExam() {
     clearInterval(timerId);
     const list = EXAMS.filter(e => TRACKS.hasExam(track(), e.id));
@@ -967,7 +1250,8 @@ $user = $stmt->fetch();
 
   function viewGuide() {
     const T = track(), scopeLine = t('guideScope', esc(trackName(T)), esc(TRACKS.text(T.scopeNote)), esc(TRACKS.text(T.chapters)));
-    if (I18N.isAr()) { app.innerHTML = GUIDE_AR.replace('{{scope}}', scopeLine); return; }
+    const withTools = () => { const box = h('<section class="progress-box"></section>'); app.appendChild(box); progressTools(box, true); };
+    if (I18N.isAr()) { app.innerHTML = GUIDE_AR.replace('{{scope}}', scopeLine); withTools(); return; }
     app.innerHTML = `<h1>How to use this site</h1>
     <p class="muted">Written for any ITCS333 student. ${scopeLine}</p>
     <ol class="guide-steps">
@@ -988,6 +1272,7 @@ $user = $stmt->fetch();
     <p>The switch at the top chooses what you are studying for. It filters the lessons, the questions, the challenges and the mock exams, and it sets the countdown. Your progress is saved per lesson, so switching never loses anything. A lesson outside the chosen track still opens from a direct link, with a note saying which track it belongs to.</p>
     <h3>How to change the scope next semester</h3>
     <p>The split between the midterm and the final can change every semester. It is written in one file only: <code>js/tracks.js</code>. For each track, edit <code>modules</code> (which modules are in), <code>examDate</code>, <code>scopeNote</code> and <code>chapters</code>. To move a single lesson, add its id to <code>lessons</code> (or <code>'-id'</code> to take it out). If the final is cumulative, add the midterm modules to the final track. Nothing else in the site needs to change.</p>`;
+    withTools();
   }
 
   /* Hidden test page for the PHP runner (#php-lab): not linked from the menus. */
@@ -1067,7 +1352,7 @@ echo "Welcome, local user " . $_SERVER['REMOTE_ADDR'];
     document.body.classList.remove('has-full');
     setMenu(false);
     const hsh = (location.hash || '#home').slice(1);
-    document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', hsh.startsWith(a.dataset.nav) || (a.dataset.nav === 'learn' && hsh.startsWith('lesson-'))));
+    document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', hsh.startsWith(a.dataset.nav) || (a.dataset.nav === 'learn' && hsh.startsWith('lesson-')) || (a.dataset.nav === 'practice' && (hsh.startsWith('paper') || hsh.startsWith('drill')))));
     if (hsh.startsWith('lesson-')) viewLesson(hsh.slice(7));
     else if (hsh === 'learn') viewLearn();
     else if (hsh === 'practice') viewPractice();
@@ -1076,7 +1361,12 @@ echo "Welcome, local user " . $_SERVER['REMOTE_ADDR'];
     else if (hsh === 'practice-exam') viewRandomQ();
     else if (hsh === 'practice-challenges') viewChallenges();
     else if (hsh === 'practice-playground') viewPlayground();
+    else if (hsh === 'paper') viewPaper();
+    else if (hsh.startsWith('paper-')) viewPaperQ(hsh.slice(6));
+    else if (hsh === 'drills') viewDrills();
+    else if (hsh.startsWith('drill-')) viewPaperQ(hsh);
     else if (hsh === 'exam') viewExam();
+    else if (hsh === 'today') viewToday();
     else if (hsh === 'guide') viewGuide();
     else if (hsh === 'php-lab') viewPhpLab();
     else viewHome();
