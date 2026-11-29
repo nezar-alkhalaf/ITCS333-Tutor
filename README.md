@@ -7,7 +7,7 @@ You learn by writing code. Every lesson has a live editor, and every challenge i
 **Live site:** `https://<your-username>.github.io/itcs333-tutor/` (after GitHub Pages is enabled)
 
 ## What's inside
-- **62 lessons in 14 modules**, each in 8 steps: Big Picture, Simple Explanation (with an optional "simpler explanation"), Deeper Understanding, Important Points, Exam Focus, Common Mistakes, Mini Summary and Active Recall.
+- **62 lessons in 14 modules**, each in 5 steps: Big Picture + Simple Explanation (with an optional "simpler explanation"), Deeper Understanding, Important Points + Exam Focus, Common Mistakes + Mini Summary, and Active Recall + the coding challenge.
 - **Study tracks:** Midterm, Final (cumulative) or Full course. The switch at the top filters lessons, questions, challenges and mock exams. The scope lives in one file, `js/tracks.js`.
 - **Midterm part:** HTML, CSS and JavaScript up to events (Ch 3, 4, 5, 7, 8 and 9).
 - **Final part:** how the web works (Ch 1–2), APIs and async JavaScript (Ch 10), PHP (Ch 12), databases with PDO (Ch 14), cookies and sessions (Ch 15) and security (Ch 16), plus bonus lessons on Node.js, React and Laravel.

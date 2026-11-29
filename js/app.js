@@ -28,12 +28,25 @@
   const PUZZLE_MODULE = 'css';   /* the specificity puzzles belong to this module */
 
   /* ---------- progress ---------- */
+  const LAST_STEP = STEP_NAMES.length - 1;
+  const OLD_STEP = STEP_PARTS.reduce((m, parts, i) => { parts.forEach(p => { m[p] = i; }); return m; }, []);   /* old step (= part) -> new step */
   const P = {
     done: () => U.store.get('done', {}),
     chal: () => U.store.get('chal', {}),
     markDone(id) { const d = P.done(); d[id] = true; U.store.set('done', d); REVIEW.touch(); },
     markChal(id) { const d = P.chal(); d[id] = true; U.store.set('chal', d); REVIEW.touch(); },
-    step(id, n) { const s = U.store.get('step', {}); if (n === undefined) return s[id] || 0; s[id] = n; U.store.set('step', s); U.store.set('last', id); },
+    /* the position in a lesson is saved in wdl:step5 / wdl:seen5:<id>. Positions saved when lessons had 8 steps (wdl:step,
+       wdl:seen:<id>, values 0-7) are read through OLD_STEP and never written again, so the old keys stay as they were. */
+    step(id, n) {
+      const s = U.store.get('step5', {});
+      if (n !== undefined) { s[id] = n; U.store.set('step5', s); U.store.set('last', id); return; }
+      if (id in s) return s[id];
+      const o = U.store.get('step', {})[id]; return o === undefined ? 0 : OLD_STEP[o] || 0;
+    },
+    seen(id, list) {
+      if (list) { U.store.set('seen5:' + id, list); return; }
+      return U.store.get('seen5:' + id, null) || [...new Set(U.store.get('seen:' + id, [0]).map(i => OLD_STEP[i] || 0))];
+    },
     q(id, ok) { REVIEW.record(id, ok); }
   };
   const moduleProgress = mid => { const ls = lessonsOf(mid), d = P.done(); return ls.length ? ls.filter(l => d[l.id]).length / ls.length : 0; };
@@ -96,7 +109,8 @@
   paintChrome();
   document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.lang === I18N.lang()) return;
-    I18N.setLang(b.dataset.lang); paintChrome(); route();
+    const go = () => { I18N.setLang(b.dataset.lang); paintChrome(); route(); };
+    if (b.dataset.lang === 'ar' && !LOAD.ready('ar')) LOAD.need('ar').then(go, () => { app.innerHTML = `<div class="note">${t('loadFail')}</div>`; }); else go();
   }));
   const strip = x => md(x).replace(/^<p>|<\/p>$/g, '');
 
@@ -413,7 +427,7 @@ $user = $stmt->fetch();
       </div>
       <div class="hero-code">${sample}</div>
     </section>
-    ${todayCard()}
+    <div id="todayHost">${todayCard()}</div>
     <div class="quick">
       <a href="#learn"><div class="card"><h3>${t('qLearnT')}</h3><p class="muted small">${t('qLearnD', S.modules.length, ls.length)}</p></div></a>
       <a href="#practice"><div class="card"><h3>${t('qPracT')}</h3><p class="muted small">${t('qPracD', hasQ)}</p></div></a>
@@ -428,6 +442,8 @@ $user = $stmt->fetch();
         <h3>${esc(I18N.modTitle(m))}</h3><p class="small muted" style="margin:0">${esc(I18N.modBlurb(m))}</p>
         <div class="bar" aria-label="progress"><span style="width:${Math.round(moduleProgress(m.id) * 100)}%"></span></div>
       </a>`).join('')}</div>`;
+    /* the drill of the day needs the "exam" group: fetch it quietly for a student who has started, then redraw the card */
+    if (!LOAD.ready('exam') && Object.keys(P.done()).length) LOAD.need('exam').then(() => { const th = $('#todayHost'); if (th) th.innerHTML = todayCard(); }, () => {});
   }
 
   /* ---------- Today: daily review, streak, export / import ---------- */
@@ -439,7 +455,7 @@ $user = $stmt->fetch();
     if (!fin.size) S.modules.forEach(m => { if (S.of(m.id).some(l => done[l.id])) fin.add(m.id); });
     const mixQs = REVIEW.mix(qs, fin, dueQs.length >= 8 ? 2 : 3, dueQs.map(q => q.id));
     const started = Object.keys(done).length > 0 || U.store.get('drills', []).length > 0;
-    const drill = started ? REVIEW.weakDrill(DRILLS.list.filter(dr => TRACKS.hasModule(T, dr.m)), U.store.get('drills', []), U.store.get('papers', [])) : null;
+    const drill = started && typeof DRILLS !== 'undefined' ? REVIEW.weakDrill(DRILLS.list.filter(dr => TRACKS.hasModule(T, dr.m)), U.store.get('drills', []), U.store.get('papers', [])) : null;
     const td = U.store.get('today', {});
     return { qs: dueQs.concat(mixQs), due: dueQs.length, mix: mixQs.length, setDone: td.day === REVIEW.dayKey() && !!td.set, drill };
   }
@@ -500,8 +516,8 @@ $user = $stmt->fetch();
     const hasExam = EXAMS.some(e => TRACKS.hasExam(T, e.id));
     const endHref = hasExam ? 'exam' : 'learn';
     const m = moduleOf(L.module), idx = list.indexOf(L0);
-    let step = Math.min(P.step(id), 7);
-    const seen = new Set(U.store.get('seen:' + id, [0]));
+    let step = Math.min(P.step(id), LAST_STEP);
+    const seen = new Set(P.seen(id));
     const prevL = list[idx - 1], nextL = list[idx + 1];
     const doneMap = P.done(), chalMap = P.chal();
     const courseMap = S.modules.map(mm => {
@@ -528,15 +544,15 @@ $user = $stmt->fetch();
       <div class="step-nav"><button class="btn" data-go="-1" type="button">${t('back')}</button><button class="btn primary" data-go="1" type="button">${t('next')}</button></div></section></div>`;
     const body = $('.step-body'), label = $('.step-label');
     const render = () => {
-      seen.add(step); U.store.set('seen:' + id, [...seen]); P.step(id, step);
+      seen.add(step); P.seen(id, [...seen]); P.step(id, step);
       app.querySelectorAll('[data-step]').forEach(b => { const i = +b.dataset.step; b.setAttribute('aria-current', i === step); b.classList.toggle('seen', seen.has(i)); });
       app.querySelectorAll('.progress-dots span').forEach((s, i) => s.classList.toggle('on', i <= step));
       label.textContent = t('stepOf', step + 1, I18N.stepName(step));
       body.innerHTML = '';
       const add = html => body.insertAdjacentHTML('beforeend', html);
-      const SN = i => I18N.stepName(i);
-      if (step === 0) { add('<h2>' + SN(0) + '</h2>' + md(L.big)); }
-      if (step === 1) {
+      const SN = i => I18N.partName(i), has = part => STEP_PARTS[step].includes(part);   /* each step shows its parts, each under its own heading */
+      if (has(0)) { add('<h2>' + SN(0) + '</h2>' + md(L.big)); }
+      if (has(1)) {
         add('<h2>' + SN(1) + '</h2>' + md(L.simple)); if (L.ar) add('<div class="ar" lang="ar">' + L.ar + '</div>');
         if (L.simpler) {   /* optional: hidden until asked for, remembered per lesson */
           const on = () => !!U.store.get('simpler', {})[id];
@@ -547,7 +563,7 @@ $user = $stmt->fetch();
           paint();
         }
       }
-      if (step === 2) {
+      if (has(2)) {
         add('<h2>' + SN(2) + '</h2>');
         L.deeper.forEach(part => {
           if (typeof part === 'string') add(md(part));
@@ -555,20 +571,20 @@ $user = $stmt->fetch();
           else if (part.try) { if (part.try.task) add('<div class="task"><strong>' + t('tryIt') + '</strong> ' + md(part.try.task).replace(/^<p>|<\/p>$/g, '') + '</div>'); const host = document.createElement('div'); body.appendChild(host); lab(host, part.try); }
         });
       }
-      if (step === 3) add('<h2>' + SN(3) + '</h2><ul>' + L.points.map(p => '<li>' + md(p).replace(/^<p>|<\/p>$/g, '') + '</li>').join('') + '</ul>');
-      if (step === 4) add('<h2>' + SN(4) + '</h2><p class="muted">' + t('examFocusLead') + '</p><ul class="examfocus">' + L.exam.map(p => '<li>' + md(p).replace(/^<p>|<\/p>$/g, '') + '</li>').join('') + '</ul>');
-      if (step === 5) { add('<h2>' + SN(5) + '</h2>'); L.mistakes.forEach(x => add(`<div class="mistake"><div class="w"><div class="lab">${t('wrong')}</div>${U.codeBlock(x.lang, x.wrong)}</div><div class="r"><div class="lab">${t('right')}</div>${U.codeBlock(x.lang, x.right)}</div><div class="why">${md(x.why).replace(/^<p>|<\/p>$/g, '')}</div></div>`)); }
-      if (step === 6) add('<h2>' + SN(6) + '</h2><div class="summary-card"><ul>' + L.summary.map(p => '<li>' + md(p).replace(/^<p>|<\/p>$/g, '') + '</li>').join('') + '</ul></div>');
-      if (step === 7) {
+      if (has(3)) add('<h2>' + SN(3) + '</h2><ul>' + L.points.map(p => '<li>' + md(p).replace(/^<p>|<\/p>$/g, '') + '</li>').join('') + '</ul>');
+      if (has(4)) add('<h2>' + SN(4) + '</h2><p class="muted">' + t('examFocusLead') + '</p><ul class="examfocus">' + L.exam.map(p => '<li>' + md(p).replace(/^<p>|<\/p>$/g, '') + '</li>').join('') + '</ul>');
+      if (has(5)) { add('<h2>' + SN(5) + '</h2>'); L.mistakes.forEach(x => add(`<div class="mistake"><div class="w"><div class="lab">${t('wrong')}</div>${U.codeBlock(x.lang, x.wrong)}</div><div class="r"><div class="lab">${t('right')}</div>${U.codeBlock(x.lang, x.right)}</div><div class="why">${md(x.why).replace(/^<p>|<\/p>$/g, '')}</div></div>`)); }
+      if (has(6)) add('<h2>' + SN(6) + '</h2><div class="summary-card"><ul>' + L.summary.map(p => '<li>' + md(p).replace(/^<p>|<\/p>$/g, '') + '</li>').join('') + '</ul></div>');
+      if (has(7)) {
         add('<h2>' + SN(7) + '</h2><p class="muted">' + t('recallLead') + '</p>');
         const qh = document.createElement('div'); body.appendChild(qh);
         quiz(qh, L.recall, { score: true, number: true, onDone: () => P.markDone(id) });
-        if (L.challenge) { add('<h3 style="margin-top:24px">' + t('codingChallenge') + '</h3>'); add(`<div class="paper-try"><a class="btn" href="#paper-lesson-${id}" data-paper-try>${t('paperTry')}</a><span class="muted small">${t('paperTryNote')}</span></div>`); body.querySelector('[data-paper-try]').addEventListener('click', () => P.step(id, 7)); const ch = document.createElement('div'); body.appendChild(ch); challenge(ch, L.challenge, id); }
+        if (L.challenge) { add('<h3 style="margin-top:24px">' + t('codingChallenge') + '</h3>'); add(`<div class="paper-try"><a class="btn" href="#paper-lesson-${id}" data-paper-try>${t('paperTry')}</a><span class="muted small">${t('paperTryNote')}</span></div>`); body.querySelector('[data-paper-try]').addEventListener('click', () => P.step(id, LAST_STEP)); const ch = document.createElement('div'); body.appendChild(ch); challenge(ch, L.challenge, id); }
         const next = list[idx + 1];
         add(`<div class="done-banner"><span>${next ? t('nextLessonBanner', esc(I18N.lesson(next).title)) : t(hasExam ? 'lastLesson' : 'lastLessonNoExam')}</span><a class="btn" href="#${next ? 'lesson-' + next.id : endHref}">${next ? t('goNext') : t(hasExam ? 'startMock' : 'backToLessons')}</a></div>`);
       }
       $('[data-go="-1"]').disabled = step === 0 && idx === 0;
-      $('[data-go="1"]').textContent = step === 7 ? (list[idx + 1] ? t('nextLessonBtn') : t(hasExam ? 'mockArrow' : 'backToLessons')) : t('next');
+      $('[data-go="1"]').textContent = step === LAST_STEP ? (list[idx + 1] ? t('nextLessonBtn') : t(hasExam ? 'mockArrow' : 'backToLessons')) : t('next');
     };
     $('#jump').addEventListener('change', e => { location.hash = 'lesson-' + e.target.value; });
     if ($('#scopeSwitch')) $('#scopeSwitch').addEventListener('click', () => setTrack(owner.id));
@@ -607,7 +623,7 @@ $user = $stmt->fetch();
     app.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => { step = +b.dataset.step; render(); }));
     app.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
       const g = +b.dataset.go;
-      if (g > 0 && step === 7) { location.hash = list[idx + 1] ? 'lesson-' + list[idx + 1].id : endHref; return; }
+      if (g > 0 && step === LAST_STEP) { location.hash = list[idx + 1] ? 'lesson-' + list[idx + 1].id : endHref; return; }
       if (g < 0 && step === 0) { if (idx > 0) location.hash = 'lesson-' + list[idx - 1].id; return; }
       step += g; render(); window.scrollTo({ top: 0 });
     }));
@@ -807,7 +823,7 @@ $user = $stmt->fetch();
     const c = P.chal();
     const S = scope();
     host.innerHTML = '<p class="muted">' + t('chalLead') + '</p>' + (S.lessons.some(l => l.challenge) ? '' : '<div class="note">' + t('trackEmpty') + '</div>') + S.modules.filter(m => S.of(m.id).some(l => l.challenge)).map(m => `<h3 style="margin-top:18px">${m.num} · ${esc(I18N.modTitle(m))}</h3><div class="lesson-list">${S.of(m.id).filter(l => l.challenge).map(l => `<a class="lesson-link" href="#lesson-${l.id}" data-l="${l.id}"><span class="t">${esc(I18N.lesson(l).title)}</span>${c[l.id] ? '<span class="chip done">' + t('done') + '</span>' : '<span class="chip">' + t('todo') + '</span>'}</a>`).join('')}</div>`).join('');
-    host.querySelectorAll('[data-l]').forEach(a => a.addEventListener('click', () => P.step(a.dataset.l, 7)));
+    host.querySelectorAll('[data-l]').forEach(a => a.addEventListener('click', () => P.step(a.dataset.l, LAST_STEP)));
   }
 
   /* ----- Paper Mode (js/paper.js): write on paper, then self-grade with the rubric ----- */
@@ -1255,7 +1271,7 @@ $user = $stmt->fetch();
     app.innerHTML = `<h1>How to use this site</h1>
     <p class="muted">Written for any ITCS333 student. ${scopeLine}</p>
     <ol class="guide-steps">
-      <li><h3>Go through the lessons in order</h3><p>Each lesson has 8 steps: Big Picture, Simple Explanation, Deeper Understanding (with a live editor), Important Points, Exam Focus, Common Mistakes, Mini Summary and Active Recall. Do not skip the editor: change the code and press Run.</p></li>
+      <li><h3>Go through the lessons in order</h3><p>Each lesson has 5 steps: Explanation (the big picture and a simple explanation), Deeper Understanding (with a live editor), Key Points (important points and exam focus), Mistakes & Summary, and Recall & Challenge (a quick quiz and a coding challenge). Do not skip the editor: change the code and press Run.</p></li>
       <li><h3>Finish every coding challenge</h3><p>The last step of each lesson has a challenge that the site checks line by line. If you are stuck, write what you can, press Check, and read which lines fail before opening the model answer.</p></li>
       <li><h3>Drill the weak spots</h3><p>Use Practice: quick quizzes by topic (tick "only ones I got wrong" to repeat mistakes) and the specificity puzzles, which follow the 2024-25 exam style.</p></li>
       <li><h3>Take a mock midterm on paper first</h3><p>The real exam is handwritten. Write your answer on paper with the timer running, then type it into the mock exam and submit. The marking follows the 2025-26 paper: about one mark per line.</p></li>
@@ -1347,7 +1363,15 @@ echo "Welcome, local user " . $_SERVER['REMOTE_ADDR'];
   }
 
   /* ---------- router ---------- */
+  /* the routes that use the mock exams, Paper Mode, drills or short answers wait for the "exam" script group */
+  const needsExam = h => /^(practice|paper|drill|exam|today)/.test(h);
   function route() {
+    const want = (location.hash || '#home').slice(1);
+    if (needsExam(want) && !LOAD.ready('exam')) {
+      app.innerHTML = `<p class="muted" role="status">${t('loadingPage')}</p>`;
+      LOAD.need('exam').then(() => { if ((location.hash || '#home').slice(1) === want) route(); }, () => { app.innerHTML = `<div class="note">${t('loadFail')}</div>`; });
+      return;
+    }
     clearInterval(timerId);
     document.body.classList.remove('has-full');
     setMenu(false);

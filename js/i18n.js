@@ -14,16 +14,16 @@ const I18N = (() => {
       lastLessonNoExam: 'That was the last lesson of this track.', backToLessons: 'Back to the lessons',
       guideScope: (n, note, ch) => `You are on the <strong>${n}</strong> track: ${note} (${ch}).`,
       continue: 'Continue: ', start1: 'Start lesson 1', takeMock: 'Take a mock exam', lessonsDone: (a, b) => `${a} of ${b} lessons done`,
-      qLearnT: 'Learn', qLearnD: (m, n) => `${m} modules, ${n} lessons, each in 8 steps: Big Picture to Active Recall.`,
+      qLearnT: 'Learn', qLearnD: (m, n) => `${m} modules, ${n} lessons, each in 5 steps: from the explanation to a quiz and a coding challenge.`,
       qPracT: 'Practice questions', qPracD: n => `${n} MCQs with explanations, many modelled on past ITCS333 exams.`,
       qPuzT: 'Specificity puzzles', qPuzD: '"Which colour wins?" questions like the 2024-25 midterm, explained rule by rule.',
       qRandT: 'Random exam question', qRandD: 'One question from a mock paper, auto-marked with the real mark split.',
       thePath: 'The path', howStudy: 'How to study with this site', nLessons: n => `${n} lessons`,
-      lessonsH: 'Lessons', lessonsLead: 'Work through them in order the first time. Each lesson: 8 steps, a live editor, a quick quiz and a coding challenge.',
+      lessonsH: 'Lessons', lessonsLead: 'Work through them in order the first time. Each lesson: 5 steps, a live editor, a quick quiz and a coding challenge.',
       quizDone: 'Quiz done', chalDone: 'Challenge ✓',
       lessonOf: (a, b) => `lesson ${a} of ${b}`, prevLesson: '← Previous lesson', nextLessonBtn: 'Next lesson →', jump: 'Jump to a lesson',
       thisLesson: 'This lesson', allChapters: 'All chapters', keysHint: 'Keys: <kbd>←</kbd> <kbd>→</kbd> steps · <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> lessons',
-      stepOf: (a, n) => `Step ${a} of 8 · ${n}`, back: '← Back', next: 'Next →', mockArrow: 'Mock exam →',
+      stepOf: (a, n) => `Step ${a} of ${STEP_NAMES.length} · ${n}`, back: '← Back', next: 'Next →', mockArrow: 'Mock exam →',
       tryIt: 'Try it.', examFocusLead: 'How this topic appeared in real ITCS333 exams.', wrong: 'Wrong', right: 'Right',
       recallLead: 'Answer from memory first. Then write the code yourself.', codingChallenge: 'Coding challenge',
       nextLessonBanner: t => 'Next lesson: ' + t, lastLesson: 'That was the last lesson. Time for a mock exam.', goNext: 'Go to next lesson →', startMock: 'Start a mock exam →',
@@ -87,6 +87,7 @@ const I18N = (() => {
       todayH: 'Today', todayLead: 'A short daily session: questions you missed that are due again, a few from older topics so they stay fresh, and one drill on your weakest pattern.', todayCounts: (d, m) => `${d} due again + ${m} from earlier topics`, todayReview: 'Review set', todayDrill: 'Drill of the day', todayNothing: 'Nothing is due today. Come back tomorrow.', todaySetDone: 'Review set finished. Well done.', todayStart: 'Start today\'s review', todayCardLead: (d, m) => d ? `${d} question${d === 1 ? '' : 's'} due again${m ? ' + ' + m + ' from earlier topics' : ''}.` : (m ? `${m} questions from earlier topics to keep them fresh.` : 'One drill on your weakest pattern.'), streakN: n => n ? `${n}-day streak` : 'No streak yet', streakBest: n => `Best: ${n}`, whyWeak: 'You lost marks here recently', whyNew: 'A pattern you have not tried yet', whyRotate: 'Keep the pattern warm',
       progH: 'Save your progress', progLead: 'Your progress lives in this browser only. Export it to a file to keep a backup or to move to another device, and import it there.', exportBtn: 'Export progress', importBtn: 'Import progress', exportDone: 'Saved as a file.', importConfirm: 'Importing replaces your saved progress in this browser with the file. Continue?', importDone: n => `Imported ${n} saved items.`, importBad: 'This file is not a progress export from this site.',
       labCode: 'Code', labView: 'Editor view',
+      loadingPage: 'Loading…', loadFail: 'Could not load this part of the site. Check your connection and reload the page.',
       phpDays: d => `expires in ${d} day${d === 1 ? '' : 's'}`, phpSecs: s => `expires in ${s} s`, phpJar: 'Cookies in the browser now:', phpEmpty: '(the script printed nothing)'
     },
     ar: {
@@ -101,16 +102,16 @@ const I18N = (() => {
       lastLessonNoExam: 'هذا كان آخر درس في هالمسار.', backToLessons: 'ارجع للدروس',
       guideScope: (n, note, ch) => `أنت الحين على مسار <strong>${n}</strong>: ${note} (${ch}).`,
       continue: 'كمّل: ', start1: 'ابدأ الدرس الأول', takeMock: 'ادخل امتحان تجريبي', lessonsDone: (a, b) => `خلصت ${a} من ${b} درس`,
-      qLearnT: 'الدروس', qLearnD: (m, n) => `${m} أقسام و ${n} درس، وكل درس 8 خطوات: من Big Picture لين Active Recall.`,
+      qLearnT: 'الدروس', qLearnD: (m, n) => `${m} أقسام و ${n} درس، وكل درس 5 خطوات: من الشرح لين الـ quiz وتحدي الكود.`,
       qPracT: 'أسئلة تدريب', qPracD: n => `${n} سؤال MCQ مع الشرح، وكثير منها على نمط امتحانات ITCS333 القديمة.`,
       qPuzT: 'ألغاز الـ Specificity', qPuzD: 'أسئلة "أي لون يفوز؟" مثل ميد 2024-25، ومشروحة rule بـ rule.',
       qRandT: 'سؤال امتحان عشوائي', qRandD: 'سؤال واحد من ورقة تجريبية، يتصحح تلقائي بنفس توزيع الدرجات الحقيقي.',
       thePath: 'المسار', howStudy: 'شلون تذاكر بهالموقع', nLessons: n => `${n} دروس`,
-      lessonsH: 'الدروس', lessonsLead: 'أول مرة امشِ عليها بالترتيب. كل درس فيه 8 خطوات، و editor حي، و quiz سريع، وتحدي كود.',
+      lessonsH: 'الدروس', lessonsLead: 'أول مرة امشِ عليها بالترتيب. كل درس فيه 5 خطوات، و editor حي، و quiz سريع، وتحدي كود.',
       quizDone: 'خلصت الأسئلة', chalDone: 'التحدي ✓',
       lessonOf: (a, b) => `الدرس ${a} من ${b}`, prevLesson: 'الدرس السابق →', nextLessonBtn: '← الدرس التالي', jump: 'انتقل لدرس',
       thisLesson: 'هالدرس', allChapters: 'كل الفصول', keysHint: 'الكيبورد: <kbd>←</kbd> <kbd>→</kbd> الخطوات · <kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> الدروس',
-      stepOf: (a, n) => `الخطوة ${a} من 8 · ${n}`, back: 'رجوع →', next: '← التالي', mockArrow: '← الامتحان التجريبي',
+      stepOf: (a, n) => `الخطوة ${a} من ${STEP_NAMES.length} · ${n}`, back: 'رجوع →', next: '← التالي', mockArrow: '← الامتحان التجريبي',
       tryIt: 'جرّب.', examFocusLead: 'شلون جا هالموضوع في امتحانات ITCS333 الحقيقية.', wrong: 'غلط', right: 'صح',
       recallLead: 'جاوب من ذاكرتك أول، وبعدين اكتب الكود بنفسك.', codingChallenge: 'تحدي الكود',
       nextLessonBanner: t => 'الدرس الجاي: ' + t, lastLesson: 'هذا كان آخر درس. الحين وقت الامتحان التجريبي.', goNext: '← روح للدرس الجاي', startMock: '← ابدأ الامتحان التجريبي',
@@ -174,6 +175,7 @@ const I18N = (() => {
       todayH: 'اليوم', todayLead: 'جلسة يومية قصيرة: أسئلة غلطت فيها وحان وقت تراجعها، وكم سؤال من مواضيع أقدم عشان ما تنساها، وتمرين واحد على أضعف نمط عندك.', todayCounts: (d, m) => `${d} أسئلة لازم تراجعها + ${m} من مواضيع سابقة`, todayReview: 'أسئلة المراجعة', todayDrill: 'تمرين اليوم', todayNothing: 'ما في شي مستحق اليوم. ارجع بكرة.', todaySetDone: 'خلصت أسئلة المراجعة. عاشت إيدك.', todayStart: 'ابدأ مراجعة اليوم', todayCardLead: (d, m) => d ? `${d} أسئلة لازم تراجعها${m ? ' + ' + m + ' من مواضيع سابقة' : ''}.` : (m ? `${m} أسئلة من مواضيع سابقة عشان تبقى طازجة.` : 'تمرين واحد على أضعف نمط عندك.'), streakN: n => n ? `سلسلة ${n} أيام` : 'ما في سلسلة لسا', streakBest: n => `الأفضل: ${n}`, whyWeak: 'خسرت درجات هنا قريب', whyNew: 'نمط ما جرّبته من قبل', whyRotate: 'خلّ النمط حاضر في بالك',
       progH: 'احفظ تقدمك', progLead: 'تقدمك محفوظ في هذا الـ browser بس. صدّره لملف عشان تسوي نسخة احتياطية أو تنقله لجهاز ثاني، واستورده هناك.', exportBtn: 'تصدير التقدم', importBtn: 'استيراد التقدم', exportDone: 'انحفظ كملف.', importConfirm: 'الاستيراد يبدّل تقدمك المحفوظ في هذا الـ browser بالملف. تكمل؟', importDone: n => `تم استيراد ${n} عنصر محفوظ.`, importBad: 'هذا الملف مو ملف تقدم مصدّر من هذا الموقع.',
       labCode: 'الكود', labView: 'عرض المحرر',
+      loadingPage: 'قاعد أحمّل…', loadFail: 'ما قدرت أحمّل هالجزء من الموقع. تأكد من الإنترنت وحدّث الصفحة.',
       phpDays: d => `ينتهي بعد ${d} يوم`, phpSecs: s => `ينتهي بعد ${s} ثانية`, phpJar: 'الـ cookies اللي في الـ browser الحين:', phpEmpty: '(السكربت ما طبع شي)'
     }
   };
@@ -193,7 +195,8 @@ const I18N = (() => {
     security: { title: 'الـ Security', blurb: 'الـ XSS، والـ SQL injection، والـ session hijacking، والـ password hashing، والـ HTTPS، والـ validation.' },
     bonus: { title: 'إضافي: الـ Node.js والـ React والـ Laravel', blurb: 'موجودين في الجدول بس مو في قائمة الفصول: مفاهيم بس، وممكن ما تجي في الامتحان.' }
   };
-  const STEPS_AR = ['Big Picture · الصورة الكبيرة', 'Simple Explanation · شرح مبسّط', 'Deeper Understanding · فهم أعمق', 'Important Points · نقاط مهمة', 'Exam Focus · تركيز الامتحان', 'Common Mistakes · أغلاط شائعة', 'Mini Summary · ملخص سريع', 'Active Recall · استرجاع نشط'];
+  const PARTS_AR = ['Big Picture · الصورة الكبيرة', 'Simple Explanation · شرح مبسّط', 'Deeper Understanding · فهم أعمق', 'Important Points · نقاط مهمة', 'Exam Focus · تركيز الامتحان', 'Common Mistakes · أغلاط شائعة', 'Mini Summary · ملخص سريع', 'Active Recall · استرجاع نشط'];
+  const STEPS_AR = ['Explanation · الشرح', 'Deeper Understanding · فهم أعمق', 'Key Points · النقاط المهمة', 'Mistakes & Summary · الأغلاط والملخص', 'Recall & Challenge · الاسترجاع والتحدي'];
 
   const t = (k, ...a) => { const v = (S[lang] && S[lang][k] !== undefined) ? S[lang][k] : S.en[k]; return typeof v === 'function' ? v(...a) : v; };
   const isAr = () => lang === 'ar';
@@ -207,6 +210,7 @@ const I18N = (() => {
   const modTitle = m => isAr() && MOD_AR[m.id] ? MOD_AR[m.id].title : m.title;
   const modBlurb = m => isAr() && MOD_AR[m.id] ? MOD_AR[m.id].blurb : m.blurb;
   const stepName = i => isAr() ? STEPS_AR[i] : STEP_NAMES[i];
+  const partName = i => isAr() ? PARTS_AR[i] : PART_NAMES[i];
 
   /* Localised lesson: Arabic fields where they exist, English otherwise. */
   function lesson(L) {
@@ -235,13 +239,13 @@ const I18N = (() => {
     if (!A) return q;
     return Object.assign({}, q, { q: A.q || q.q, o: A.o || q.o, why: A.why || q.why });
   }
-  return { t, isAr, setLang, lang: () => lang, modTitle, modBlurb, stepName, lesson, question };
+  return { t, isAr, setLang, lang: () => lang, modTitle, modBlurb, stepName, partName, lesson, question };
 })();
 
 const GUIDE_AR = `<h1>شلون تستخدم هالموقع</h1>
 <p class="muted">مسوّى لأي طالب في ITCS333. {{scope}}</p>
 <ol class="guide-steps">
-  <li><h3>امشِ على الدروس بالترتيب</h3><p>كل درس فيه 8 خطوات: Big Picture، و Simple Explanation، و Deeper Understanding (مع editor حي)، و Important Points، و Exam Focus، و Common Mistakes، و Mini Summary، و Active Recall. لا تتخطى الـ editor: غيّر الكود واضغط Run.</p></li>
+  <li><h3>امشِ على الدروس بالترتيب</h3><p>كل درس فيه 5 خطوات: Explanation (الصورة الكبيرة وشرح مبسّط)، و Deeper Understanding (مع editor حي)، و Key Points (النقاط المهمة وتركيز الامتحان)، و Mistakes & Summary، و Recall & Challenge (quiz سريع وتحدي كود). لا تتخطى الـ editor: غيّر الكود واضغط Run.</p></li>
   <li><h3>خلّص كل تحدي كود</h3><p>آخر خطوة في كل درس فيها تحدي، والموقع يصححه سطر بسطر. إذا علقت، اكتب اللي تقدر عليه واضغط "صحّح جوابي"، واقرأ أي سطور ما نجحت قبل ما تفتح الحل النموذجي.</p></li>
   <li><h3>ركّز على نقاط ضعفك</h3><p>استخدم صفحة التدريب: quizzes سريعة حسب الموضوع (فعّل "بس اللي غلطت فيها" عشان تعيد أغلاطك)، وألغاز الـ specificity اللي على نمط امتحان 2024-25.</p></li>
   <li><h3>حل الامتحان التجريبي على ورقة أول</h3><p>الامتحان الحقيقي بخط اليد. اكتب جوابك على ورقة والمؤقت شغّال، وبعدين اكتبه في الامتحان التجريبي وسلّمه. التصحيح على نمط ورقة 2025-26: تقريبًا درجة لكل سطر.</p></li>

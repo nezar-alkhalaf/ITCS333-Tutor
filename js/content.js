@@ -16,7 +16,11 @@ const MODULES = [
   { id: 'bonus',    num: '13', ch: 'Wk 12–13', lang: 'bonus', title: 'Bonus: Node.js, React, Laravel', blurb: 'In the schedule but not in the chapter list: concepts only, may not be in the exam.' }
 ];
 
-const STEP_NAMES = ['Big Picture', 'Simple Explanation', 'Deeper Understanding', 'Important Points', 'Exam Focus', 'Common Mistakes', 'Mini Summary', 'Active Recall'];
+/* A lesson is shown in 5 steps; each step shows one or two of the 8 parts of the lesson (the content schema did not change).
+   STEP_PARTS[step] = the parts it shows. Until 2026-11 every part was its own step: js/app.js maps old saved positions. */
+const PART_NAMES = ['Big Picture', 'Simple Explanation', 'Deeper Understanding', 'Important Points', 'Exam Focus', 'Common Mistakes', 'Mini Summary', 'Active Recall'];
+const STEP_NAMES = ['Explanation', 'Deeper Understanding', 'Key Points', 'Mistakes & Summary', 'Recall & Challenge'];
+const STEP_PARTS = [[0, 1], [2], [3, 4], [5, 6], [7]];
 
 const LESSONS = [];
 
