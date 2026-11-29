@@ -515,6 +515,8 @@ $user = $stmt->fetch();
       <div class="lesson-list">${S.of(m.id).map((l, i) => `<a class="lesson-link" href="#lesson-${l.id}"><span class="t">${i + 1}. ${esc(I18N.lesson(l).title)}</span><span class="row">${d[l.id] ? '<span class="chip done">' + t('quizDone') + '</span>' : ''}${c[l.id] ? '<span class="chip done">' + t('chalDone') + '</span>' : ''}</span></a>`).join('')}</div></div>`).join('');
   }
 
+  /* "← Previous lesson": the arrow always shows, the words only on wide screens (.lj-txt) */
+  const jumpLabel = s => s.replace(/([^←→]+)/, m => m.trim() ? `<span class="lj-txt">${esc(m.trim())}</span>` : m);
   function viewLesson(id) {
     const L0 = LESSONS.find(l => l.id === id);
     if (!L0) return viewLearn();
@@ -537,10 +539,10 @@ $user = $stmt->fetch();
     app.innerHTML = `<div class="lesson-top">
         <div class="crumbs"><a href="#learn">${t('lessonsH')}</a> / ${esc(m.num + ' ' + I18N.modTitle(m))} <span class="muted">· ${t('lessonOf', idx + 1, list.length)}</span></div>
         <div class="row lesson-jump">
-          ${prevL ? `<a class="btn small" href="#lesson-${prevL.id}" title="${esc(I18N.lesson(prevL).title)}">${t('prevLesson')}</a>` : ''}
+          ${prevL ? `<a class="btn small" href="#lesson-${prevL.id}" title="${esc(I18N.lesson(prevL).title)}" aria-label="${esc(t('prevLesson').replace(/[←→]/g, '').trim())}">${jumpLabel(t('prevLesson'))}</a>` : ''}
           <label for="jump" class="sr-only">${t('jump')}</label>
           <select id="jump" aria-label="${t('jump')}">${S.modules.map(mm => `<optgroup label="${mm.num} · ${esc(I18N.modTitle(mm))} (${mm.ch})">${S.of(mm.id).map(l => `<option value="${l.id}" ${l.id === id ? 'selected' : ''}>${list.indexOf(l) + 1}. ${esc(I18N.lesson(l).title)}</option>`).join('')}</optgroup>`).join('')}</select>
-          ${nextL ? `<a class="btn small" href="#lesson-${nextL.id}" title="${esc(I18N.lesson(nextL).title)}">${t('nextLessonBtn')}</a>` : ''}
+          ${nextL ? `<a class="btn small" href="#lesson-${nextL.id}" title="${esc(I18N.lesson(nextL).title)}" aria-label="${esc(t('nextLessonBtn').replace(/[←→]/g, '').trim())}">${jumpLabel(t('nextLessonBtn'))}</a>` : ''}
         </div>
       </div>
       ${outside ? `<div class="note scope-note">${t('notInTrack', esc(trackName(T)), owner ? esc(trackName(owner)) : '')}${owner ? ` <button class="btn small" type="button" id="scopeSwitch">${t('switchTo', esc(trackName(owner)))}</button>` : ''}</div>` : ''}
@@ -549,7 +551,7 @@ $user = $stmt->fetch();
       <div class="lesson-wrap ${U.store.get('sideHidden', false) ? 'side-hidden' : ''}" style="--side-w:${U.store.get('sideW', 228)}px"><button class="side-rail" id="sideOpen" type="button" title="${t('showMenu')}" aria-label="${t('showMenu')}" aria-controls="lessonSide"><span aria-hidden="true">☰</span><span class="rail-text">${t('menu')}</span></button><aside class="lesson-side" id="lessonSide"><div class="side-head"><span>☰ ${t('menu')}</span><button class="btn small" id="sideClose" type="button" title="${t('hideMenu')}" aria-label="${t('hideMenu')}" aria-controls="lessonSide">${I18N.isAr() ? '»' : '«'} ${t('hideShort')}</button></div><div class="side-resize" id="sideResize" role="separator" aria-orientation="vertical" aria-label="${t('resizeMenu')}" tabindex="0" title="${t('resizeMenu')}"></div><div class="side-label">${t('thisLesson')}</div><ol class="steps">${STEP_NAMES.map((n, i) => `<li><button type="button" data-step="${i}">${I18N.stepName(i)}</button></li>`).join('')}</ol>
         <div class="side-label" style="margin-top:18px">${t('allChapters')}</div><nav class="course-map" aria-label="${t('allChapters')}">${courseMap}</nav>
         <p class="small muted kbd-hint">${t('keysHint')}</p></aside>
-      <section><div class="progress-dots">${STEP_NAMES.map(() => '<span></span>').join('')}</div><div class="step-label"></div><div class="step-body"></div>
+      <section><div class="step-row" role="group" aria-label="${t('thisLesson')}">${STEP_NAMES.map((n, i) => `<button type="button" data-step="${i}" title="${esc(I18N.stepName(i))}" aria-label="${esc(t('stepOf', i + 1, I18N.stepName(i)))}">${i + 1}</button>`).join('')}</div><div class="progress-dots">${STEP_NAMES.map(() => '<span></span>').join('')}</div><div class="step-label"></div><div class="step-body"></div>
       <div class="step-nav"><button class="btn" data-go="-1" type="button">${t('back')}</button><button class="btn primary" data-go="1" type="button">${t('next')}</button></div></section></div>`;
     const body = $('.step-body'), label = $('.step-label');
     const render = () => {
@@ -598,10 +600,15 @@ $user = $stmt->fetch();
     $('#jump').addEventListener('change', e => { location.hash = 'lesson-' + e.target.value; });
     if ($('#scopeSwitch')) $('#scopeSwitch').addEventListener('click', () => setTrack(owner.id));
     const wrapEl = $('.lesson-wrap');
-    const setHidden = hid => { wrapEl.classList.toggle('side-hidden', hid); U.store.set('sideHidden', hid); $('#sideOpen').setAttribute('aria-expanded', String(!hid)); $('#sideClose').setAttribute('aria-expanded', String(!hid)); };
+    /* wide screens: the menu is a sidebar, hidden or shown as the student left it (saved). Under 960px it is a drawer above the
+       lesson that starts closed every time (class m-open, not saved); the 5 steps are then a row of buttons at the top of the lesson */
+    const narrow = () => matchMedia('(max-width: 960px)').matches;
+    const expanded = () => narrow() ? wrapEl.classList.contains('m-open') : !wrapEl.classList.contains('side-hidden');
+    const paintMenu = () => { $('#sideOpen').setAttribute('aria-expanded', String(expanded())); $('#sideClose').setAttribute('aria-expanded', String(expanded())); };
+    const setHidden = hid => { if (narrow()) wrapEl.classList.toggle('m-open', !hid); else { wrapEl.classList.toggle('side-hidden', hid); U.store.set('sideHidden', hid); } paintMenu(); };
     $('#sideClose').addEventListener('click', () => { setHidden(true); $('#sideOpen').focus(); });
     $('#sideOpen').addEventListener('click', () => { setHidden(false); $('#sideClose').focus(); });
-    setHidden(wrapEl.classList.contains('side-hidden'));
+    paintMenu();
     /* drag (or arrow keys) to resize the menu */
     const handle = $('#sideResize');
     const setW = w => { w = Math.max(180, Math.min(460, Math.round(w))); wrapEl.style.setProperty('--side-w', w + 'px'); U.store.set('sideW', w); };

@@ -515,3 +515,32 @@ html.theme-fade, html.theme-fade * { transition: background-color .35s ease, col
 
 /* #paper list: one heading per question of the paper */
 .paper-group { font-size: 1.1rem; margin: 22px 0 8px; }
+
+/* Lesson page under 960px: the menu is a drawer that starts closed, opened by the Menu button; the 5 steps are a row at the top */
+.step-row { display: none; }
+@media (max-width: 960px) {
+  .lesson-wrap > .lesson-side, .lesson-wrap.side-hidden > .lesson-side { display: none; }
+  .lesson-wrap.m-open > .lesson-side { display: block; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 10px 8px; }
+  .lesson-wrap > .side-rail, .lesson-wrap.side-hidden > .side-rail { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; position: static; width: auto; min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--accent); cursor: pointer; font: 700 1rem var(--font-body); }
+  .lesson-wrap.m-open > .side-rail { display: none; }
+  .lesson-side .side-label:has(+ ol.steps), .lesson-side ol.steps { display: none; }
+  .lesson-wrap { gap: 12px; }
+  .step-row { display: flex; gap: 6px; margin: 0 0 10px; }
+  .step-row button { flex: 1 1 0; min-width: 0; min-height: 40px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--muted); font: 700 .95rem var(--font-code); cursor: pointer; }
+  .step-row button.seen { color: var(--ink); }
+  .step-row button[aria-current="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .progress-dots { display: none; }
+  /* while the student types in an editor, the Back/Next bar leaves the bottom of the screen (the keyboard is up) */
+  .lesson-wrap section:has(.editor textarea:focus) .step-nav { position: static; }
+}
+/* a focused element (an option, the Run button) is scrolled clear of the sticky Back/Next bar */
+html { scroll-padding-bottom: 76px; }
+@media (max-width: 960px) {
+  .lesson-top { gap: 6px; }
+  .lesson-top .lesson-jump { flex-wrap: nowrap; width: 100%; gap: 6px; }
+  .lesson-jump select { flex: 1 1 auto; min-width: 0; max-width: none; min-height: 40px; }
+  .lesson-jump .btn { min-width: 40px; justify-content: center; padding: 6px 10px; }
+  .lesson-jump .lj-txt { display: none; }
+}
+:root[data-theme="dark"] .step-row button[aria-current="true"] { color: #0B1118; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .step-row button[aria-current="true"] { color: #0B1118; } }
