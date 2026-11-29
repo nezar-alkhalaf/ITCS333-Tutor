@@ -459,4 +459,6 @@ So [[/^[A-Z]\\d{3}$/]] reads: a capital letter, then exactly three digits, and n
 يعني [[/^[A-Z]\\d{3}$/]] تنقرأ: حرف كبير، بعدين ثلاث أرقام بالضبط، وما في شي ثاني. و [[pattern.test(text)]] يجاوب [[true]] أو [[false]].`
   }
 };
-LESSONS.forEach(L => { const s = SIMPLER[L.id]; if (!s) return; L.simpler = s.en; if (LESSONS_AR[L.id]) LESSONS_AR[L.id].simpler = s.ar; });
+LESSONS.forEach(L => { const s = SIMPLER[L.id]; if (s) L.simpler = s.en; });
+/* the Arabic text is attached once the Arabic lessons exist (js/loader.js calls this after the "ar" group) */
+function mergeSimplerAr() { LESSONS.forEach(L => { const s = SIMPLER[L.id]; if (s && LESSONS_AR[L.id]) LESSONS_AR[L.id].simpler = s.ar; }); }

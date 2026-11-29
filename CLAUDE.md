@@ -32,8 +32,9 @@ It is hosted on **GitHub Pages** from the `main` branch root. There is no server
 ## Architecture (vanilla JS)
 | File | Role |
 |---|---|
-| `index.html` | Shell. Script order matters: util, i18n, tracks, content*, content-ar*, questions*, exam, exam-final, exam-final2, paper, paper-q1, paper-q2, paper-q3, drills, drills2, review, app |
+| `index.html` | Shell. Script order matters: util, i18n, tracks, content*, content-simpler, questions*, review, loader, app (the Arabic content and the exam / paper / drills files are lazy groups listed in `js/loader.js`) |
 | `css/app.css` | Design tokens (cobalt accent `#2346D8`), light/dark, RTL, lesson grid with resizable sidebar |
+| `js/loader.js` | `LOAD`: lazy script groups. `ar` (content-ar*) is written into the page before `app.js` when the saved language is Arabic, otherwise loaded on the switch; `exam` (shortanswers, exam, exam-final*, paper*, drills*) is loaded by `route()` for `practice*`, `paper*`, `drill*`, `exam`, `today`, and quietly from the home page for a student who has started. These files are no longer listed in `index.html`: add a new one to the group in `loader.js`, in order. `LOAD.all()` loads everything (`tools/check.js` calls it). `questions-ar.js` stays eager because `questions2-4` append to it |
 | `js/util.js` | `U.md` (paragraphs, `- ` / `1. ` lists, `[[inline code]]`, `**bold**`), `U.hl` highlight, `U.codeBlock`, `U.editor` (textarea over highlighted pre), `U.run` (sandboxed iframe via srcdoc), `U.hiddenFrame`, `U.store` (localStorage) |
 | `js/i18n.js` | UI strings `S.en` / `S.ar`, `I18N.t()`, `I18N.lesson(L)` merges `LESSONS_AR`, `I18N.question(q,i)` merges `QUESTIONS_AR` |
 | `js/tracks.js` | `TRACKS`: the Midterm / Final / Full course scope (modules, exam dates, mock exams) and its helpers. `app.js` reads the scope only through `scope()` and `TRACKS.has*` |

@@ -96,7 +96,8 @@
   paintChrome();
   document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.lang === I18N.lang()) return;
-    I18N.setLang(b.dataset.lang); paintChrome(); route();
+    const go = () => { I18N.setLang(b.dataset.lang); paintChrome(); route(); };
+    if (b.dataset.lang === 'ar' && !LOAD.ready('ar')) LOAD.need('ar').then(go, () => { app.innerHTML = `<div class="note">${t('loadFail')}</div>`; }); else go();
   }));
   const strip = x => md(x).replace(/^<p>|<\/p>$/g, '');
 
@@ -413,7 +414,7 @@ $user = $stmt->fetch();
       </div>
       <div class="hero-code">${sample}</div>
     </section>
-    ${todayCard()}
+    <div id="todayHost">${todayCard()}</div>
     <div class="quick">
       <a href="#learn"><div class="card"><h3>${t('qLearnT')}</h3><p class="muted small">${t('qLearnD', S.modules.length, ls.length)}</p></div></a>
       <a href="#practice"><div class="card"><h3>${t('qPracT')}</h3><p class="muted small">${t('qPracD', hasQ)}</p></div></a>
@@ -428,6 +429,8 @@ $user = $stmt->fetch();
         <h3>${esc(I18N.modTitle(m))}</h3><p class="small muted" style="margin:0">${esc(I18N.modBlurb(m))}</p>
         <div class="bar" aria-label="progress"><span style="width:${Math.round(moduleProgress(m.id) * 100)}%"></span></div>
       </a>`).join('')}</div>`;
+    /* the drill of the day needs the "exam" group: fetch it quietly for a student who has started, then redraw the card */
+    if (!LOAD.ready('exam') && Object.keys(P.done()).length) LOAD.need('exam').then(() => { const th = $('#todayHost'); if (th) th.innerHTML = todayCard(); }, () => {});
   }
 
   /* ---------- Today: daily review, streak, export / import ---------- */
@@ -439,7 +442,7 @@ $user = $stmt->fetch();
     if (!fin.size) S.modules.forEach(m => { if (S.of(m.id).some(l => done[l.id])) fin.add(m.id); });
     const mixQs = REVIEW.mix(qs, fin, dueQs.length >= 8 ? 2 : 3, dueQs.map(q => q.id));
     const started = Object.keys(done).length > 0 || U.store.get('drills', []).length > 0;
-    const drill = started ? REVIEW.weakDrill(DRILLS.list.filter(dr => TRACKS.hasModule(T, dr.m)), U.store.get('drills', []), U.store.get('papers', [])) : null;
+    const drill = started && typeof DRILLS !== 'undefined' ? REVIEW.weakDrill(DRILLS.list.filter(dr => TRACKS.hasModule(T, dr.m)), U.store.get('drills', []), U.store.get('papers', [])) : null;
     const td = U.store.get('today', {});
     return { qs: dueQs.concat(mixQs), due: dueQs.length, mix: mixQs.length, setDone: td.day === REVIEW.dayKey() && !!td.set, drill };
   }
@@ -1347,7 +1350,15 @@ echo "Welcome, local user " . $_SERVER['REMOTE_ADDR'];
   }
 
   /* ---------- router ---------- */
+  /* the routes that use the mock exams, Paper Mode, drills or short answers wait for the "exam" script group */
+  const needsExam = h => /^(practice|paper|drill|exam|today)/.test(h);
   function route() {
+    const want = (location.hash || '#home').slice(1);
+    if (needsExam(want) && !LOAD.ready('exam')) {
+      app.innerHTML = `<p class="muted" role="status">${t('loadingPage')}</p>`;
+      LOAD.need('exam').then(() => { if ((location.hash || '#home').slice(1) === want) route(); }, () => { app.innerHTML = `<div class="note">${t('loadFail')}</div>`; });
+      return;
+    }
     clearInterval(timerId);
     document.body.classList.remove('has-full');
     setMenu(false);

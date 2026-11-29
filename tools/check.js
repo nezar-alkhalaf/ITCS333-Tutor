@@ -54,6 +54,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   await page.goto(BASE + '#home');
   await page.waitForFunction(() => typeof LESSONS !== 'undefined');
+  await page.evaluate(() => LOAD.all());   /* the lazy groups: the checks need every global */
   let fails = 0;
   const fail = m => { fails++; console.log('FAIL', m); };
 
@@ -142,7 +143,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     const routes = ['home', 'learn', 'practice', 'practice-puzzles', 'practice-short', 'practice-exam', 'practice-challenges', 'practice-playground', 'exam', 'guide', 'today', 'drills', 'php-lab', 'paper', ...(await page.evaluate(() => PAPER.QS.map(q => 'paper-' + q.id))), ...ids.map(i => 'lesson-' + i)];
     for (const lang of ['en', 'ar']) {
       await page.evaluate(l => { localStorage.setItem('wdl:lang', JSON.stringify(l)); }, lang);
-      await page.goto(BASE + '#home'); await page.reload(); await page.waitForFunction(() => typeof LESSONS !== 'undefined'); await page.waitForTimeout(150);
+      await page.goto(BASE + '#home'); await page.reload(); await page.waitForFunction(() => typeof LESSONS !== 'undefined'); await page.evaluate(() => LOAD.all()); await page.waitForTimeout(150);
       const dir = await page.evaluate(() => document.documentElement.dir);
       if (dir !== (lang === 'ar' ? 'rtl' : 'ltr')) fail('language ' + lang + ' not applied (dir=' + dir + ')');
       for (const r of routes) {
