@@ -154,14 +154,13 @@ ul.clean { list-style: none; padding: 0; margin: 0; }
 .side-rail .rail-text { writing-mode: vertical-rl; font-size: .85rem; letter-spacing: .06em; color: var(--muted); }
 .side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px 10px 10px; margin-bottom: 10px; border-bottom: 1px solid var(--line); font-weight: 700; color: var(--ink); }
 .lesson-side { position: sticky; }
-.side-resize { position: absolute; top: 0; bottom: 0; right: 0; width: 10px; cursor: col-resize; border-radius: 6px; z-index: 2; }
-.side-resize::after { content: ""; position: absolute; top: 50%; left: 4px; width: 2px; height: 40px; transform: translateY(-50%); background: var(--line); border-radius: 2px; }
+.side-resize { position: absolute; top: 0; bottom: 0; inset-inline-end: 0; width: 10px; cursor: col-resize; border-radius: 6px; z-index: 2; }
+.side-resize::after { content: ""; position: absolute; top: 50%; inset-inline-start: 4px; width: 2px; height: 40px; transform: translateY(-50%); background: var(--line); border-radius: 2px; }
 .side-resize:hover::after, .side-resize:focus-visible::after, body.resizing .side-resize::after { background: var(--accent); height: 80px; }
 body.resizing { cursor: col-resize; user-select: none; }
-[dir="rtl"] .side-resize { right: auto; left: 0; }
 .lesson-side { position: sticky; top: 78px; }
 .lesson-side ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: s; }
-.lesson-side li button { width: 100%; text-align: left; border: 0; background: none; color: var(--muted); font: 600 .92rem var(--font-body); padding: 7px 10px; border-radius: 7px; cursor: pointer; display: flex; gap: 10px; }
+.lesson-side li button { width: 100%; text-align: start; border: 0; background: none; color: var(--muted); font: 600 .92rem var(--font-body); padding: 7px 10px; border-radius: 7px; cursor: pointer; display: flex; gap: 10px; }
 .lesson-side li button::before { counter-increment: s; content: counter(s); font-family: var(--font-code); font-size: .8rem; width: 1.4em; color: var(--muted); }
 .lesson-side li button[aria-current="true"] { background: var(--accent-soft); color: var(--accent); }
 .lesson-side li button.seen { color: var(--ink); }
@@ -169,7 +168,7 @@ body.resizing { cursor: col-resize; user-select: none; }
 .crumbs a { color: var(--muted); }
 .step-label { font-family: var(--font-code); font-size: .8rem; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 6px; }
 .step-body { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px 28px; min-height: 260px; }
-.step-body ul { padding-left: 1.2em; margin: 0 0 1em; }
+.step-body ul { padding-inline-start: 1.2em; margin: 0 0 1em; }
 .step-body li { margin-bottom: .45em; max-width: 70ch; }
 .step-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; position: sticky; bottom: 0; z-index: 5; padding: 10px 0; background: var(--bg); border-top: 1px solid var(--line); }
 .progress-dots { display: flex; gap: 5px; margin: 0 0 14px; }
@@ -228,13 +227,13 @@ pre.code[data-lang]::after { content: attr(data-lang); position: absolute; top: 
 .check .ic { font-weight: 800; width: 1.2em; flex: none; }
 .check.ok { background: var(--good-soft); } .check.ok .ic { color: var(--good); }
 .check.no { background: var(--bad-soft); } .check.no .ic { color: var(--bad); }
-.check .pts { margin-left: auto; font-family: var(--font-code); font-size: .8rem; color: var(--muted); white-space: nowrap; }
+.check .pts { margin-inline-start: auto; font-family: var(--font-code); font-size: .8rem; color: var(--muted); white-space: nowrap; }
 
 /* Quiz */
 .q { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 14px; background: var(--surface); }
 .q .prompt { font-weight: 600; margin-bottom: 10px; }
 .opts { display: grid; gap: 8px; }
-.opt { text-align: left; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 8px; padding: 9px 12px; cursor: pointer; font: 400 .98rem var(--font-body); display: flex; gap: 10px; align-items: flex-start; }
+.opt { text-align: start; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 8px; padding: 9px 12px; cursor: pointer; font: 400 .98rem var(--font-body); display: flex; gap: 10px; align-items: flex-start; }
 .opt .k { font-family: var(--font-code); font-size: .8rem; color: var(--muted); padding-top: 2px; }
 .opt code { background: transparent; padding: 0; }
 .opt:hover:not(:disabled) { border-color: var(--accent); }
@@ -242,7 +241,7 @@ pre.code[data-lang]::after { content: attr(data-lang); position: absolute; top: 
 .opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
 .opt:disabled { cursor: default; }
 .explain { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--bg); font-size: .95rem; }
-.explain.good { border-left: 4px solid var(--good); } .explain.bad { border-left: 4px solid var(--bad); }
+.explain.good { border-inline-start: 4px solid var(--good); } .explain.bad { border-inline-start: 4px solid var(--bad); }
 .score-pill { font-family: var(--font-code); font-weight: 600; padding: 4px 10px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
 
 /* Practice & exam */
@@ -266,10 +265,10 @@ details.model summary { cursor: pointer; font-weight: 600; color: var(--accent);
 .history td, .history th { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; font-variant-numeric: tabular-nums; }
 .history { border-collapse: collapse; }
 .puzzle-code { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.note { border-left: 4px solid var(--accent); padding: 10px 14px; background: var(--accent-soft); border-radius: 0 8px 8px 0; margin: 12px 0; }
+.note { border-inline-start: 4px solid var(--accent); padding: 10px 14px; background: var(--accent-soft); border-radius: 8px; border-start-start-radius: 0; border-end-start-radius: 0; margin: 12px 0; }
 .guide-steps { counter-reset: g; display: grid; gap: 14px; padding: 0; list-style: none; }
 .guide-steps li { counter-increment: g; position: relative; padding: 16px 18px 16px 64px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
-.guide-steps li::before { content: counter(g); position: absolute; left: 18px; top: 14px; font-family: var(--font-display); font-weight: 800; font-size: 1.8rem; color: var(--accent); }
+.guide-steps li::before { content: counter(g); position: absolute; inset-inline-start: 18px; top: 14px; font-family: var(--font-display); font-weight: 800; font-size: 1.8rem; color: var(--accent); }
 
 @media (max-width: 960px) {
   .hero, .exam-grid, .lesson-wrap { grid-template-columns: 1fr; }
@@ -288,20 +287,20 @@ details.model summary { cursor: pointer; font-weight: 600; color: var(--accent);
   .step-body { animation: rise .22s ease-out; }
   @keyframes rise { from { transform: translateY(6px); opacity: .6; } to { transform: none; opacity: 1; } }
 }
-.explain ul { list-style: none; padding-left: 2px; }
+.explain ul { list-style: none; padding-inline-start: 2px; }
 
 /* Lesson navigation: jump bar + course map */
 .lesson-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .lesson-top .crumbs { margin: 0; }
 .lesson-jump select { font: 600 .9rem var(--font-body); padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); max-width: 320px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.lesson-side { max-height: calc(100vh - 96px); overflow-y: auto; padding-right: 4px; }
+.lesson-side { max-height: calc(100vh - 96px); overflow-y: auto; padding-inline-end: 4px; }
 .side-label { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px 10px; }
 .course-map { display: grid; gap: 4px; }
-.cm-mod { border-left: 3px solid var(--mc); border-radius: 0 8px 8px 0; background: var(--surface); }
+.cm-mod { border-inline-start: 3px solid var(--mc); border-radius: 8px; border-start-start-radius: 0; border-end-start-radius: 0; background: var(--surface); }
 .cm-mod summary { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 7px 10px; font-weight: 700; font-size: .88rem; list-style: none; }
 .cm-mod summary::-webkit-details-marker { display: none; }
-.cm-mod summary::after { content: "▸"; margin-left: auto; color: var(--muted); transition: transform .15s; }
+.cm-mod summary::after { content: "▸"; margin-inline-start: auto; color: var(--muted); transition: transform .15s; }
 .cm-mod[open] summary::after { transform: rotate(90deg); }
 .cm-num { font-family: var(--font-code); font-size: .75rem; color: var(--mc); }
 .cm-ch { font-size: .7rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
@@ -337,20 +336,9 @@ kbd { font-family: var(--font-code); font-size: .75rem; border: 1px solid var(--
 [dir="rtl"] :not(pre) > code { direction: ltr; unicode-bidi: isolate; display: inline-block; max-width: 100%; vertical-align: bottom; }
 [dir="rtl"] .lab .panel-head { direction: ltr; }
 [dir="rtl"] .step-label { letter-spacing: .02em; }
-[dir="rtl"] .lesson-side li button { text-align: right; }
-[dir="rtl"] .opt { text-align: right; }
-[dir="rtl"] .check .pts { margin-left: 0; margin-right: auto; }
-[dir="rtl"] .explain.good, [dir="rtl"] .explain.bad { border-left: 0; }
-[dir="rtl"] .explain.good { border-right: 4px solid var(--good); }
-[dir="rtl"] .explain.bad { border-right: 4px solid var(--bad); }
-[dir="rtl"] .note { border-left: 0; border-right: 4px solid var(--accent); border-radius: 8px 0 0 8px; }
 [dir="rtl"] .guide-steps li { padding: 16px 64px 16px 18px; }
-[dir="rtl"] .guide-steps li::before { left: auto; right: 18px; }
-[dir="rtl"] .cm-mod { border-left: 0; border-right: 3px solid var(--mc); border-radius: 8px 0 0 8px; }
-[dir="rtl"] .cm-mod summary::after { margin-left: 0; margin-right: auto; content: "◂"; }
+[dir="rtl"] .cm-mod summary::after { content: "◂"; }
 [dir="rtl"] .cm-mod[open] summary::after { transform: rotate(-90deg); }
-[dir="rtl"] .step-body ul, [dir="rtl"] .spec ul { padding-left: 0; padding-right: 1.2em; }
-[dir="rtl"] .spec ul { padding-left: 1.2em; padding-right: 0; }
 [dir="rtl"] .examfocus li::marker { content: "★  "; }
 [dir="rtl"] .side-label { margin: 0 10px 6px 0; }
 [dir="rtl"] .kbd-hint { margin: 14px 10px 0 0; }
