@@ -217,12 +217,59 @@ All drill answers must be run once to confirm them.
   - Touch targets of at least 40px.
 - **Dark mode check:** editor, preview, console, success and error colours, and the new Paper Mode page.
 
+## Phase F: "Learn by building", a second way to study the whole course
+Lessons stay exactly as they are. This is an **extra mode next to them**: the student builds one real web app from the first chapter to the last, and learns each concept at the moment the app needs it. Same course, same scope, a different path.
+
+**F1. Choosing the mode.**
+- On the home page there are two big choices: **"Learn by lessons"** (the current path) and **"Learn by building"** (the project).
+- The student can switch any time; progress in each is kept.
+- A new route `#build`, plus `#build-<step>`.
+
+**F2. The project: "UOB Club Hub"**, a small website for university clubs.
+- It must not look like the course project students submit, so it doesn't overlap with graded work.
+- It grows in **about 25 small steps** in course order, grouped in 8 stages:
+  1. HTML page + registration form (Ch 3, 5): label for, radio group, select, required, a table with thead/tbody.
+  2. CSS (Ch 4, 7): cards, table rows with nth-child + hover, one `#id` rule, flex layout, a media query.
+  3. JS + DOM + events (Ch 8, 9): add a member row on submit, a counter, remove with delegation, validation.
+  4. fetch / async (Ch 10): load events from a JSON API (the existing mock fetch).
+  5. PHP (Ch 12): the form posts to `register.php`; `$_POST`, `isset`, checkbox arrays + `explode`, `preg_match`.
+  6. MySQL + PDO (Ch 14): save and list members with prepared statements, colour rows by a condition, a transaction.
+  7. State (Ch 15): login with a session, a "last visit" cookie, a session cart of events.
+  8. Security (Ch 16): `htmlspecialchars`, `password_hash`/`password_verify`, SQL injection fixed with prepared statements.
+- Each stage is filtered by the track (Midterm shows stages 1–3, Final and Full course show all), through `js/tracks.js` only.
+
+**F3. One step = learn just enough, then build.**
+1. **Goal:** what the app should do after this step, with a picture or a live preview of the target.
+2. **Just-in-time explanation:** short, reusing the matching lesson's `simple` / `exam` text. A "Learn more" link opens the full lesson.
+3. **Build:** a **multi-file workspace** (`index.html`, `style.css`, `app.js`, `register.php`, `schema.sql`…) with a file list.
+   - Web files run in the iframe runner; PHP and SQL run in the PHP runner (php-wasm + SQLite, `mysql:` DSN mapped as today).
+   - Fake requests, sessions and cookies come from the existing request bar.
+4. **Check:** automatic checks on the result, the same `checks` style as challenges; plus hints and the model code for that step.
+5. **Exam link:** "You just practised Q1 / Q3 / Q5…", with a **Try it on paper** button for the matching paper question or drill.
+6. Finishing a step marks the related lessons' concepts as practised (shown on the lesson list) and feeds the Today review.
+
+**F4. Saving and catching up.**
+- The workspace is saved after every change (localStorage, `wdl:build:*`) and included in Export/Import.
+- Every step has a **reference snapshot**. "Load the reference code for this step" lets a student who is stuck or skipped ahead continue with a working project, after a confirm.
+
+**F5. The finished result.**
+- **Download project:** a zip with all files plus a `README` explaining how to run it on XAMPP (with the real MySQL DSN).
+- **Showcase:** the finished app running in the browser.
+
+**F6. Checks** (add to `tools/check.js`):
+- Every step's reference snapshot passes that step's checks, and the starting state of each step (the previous snapshot) does not.
+- The final snapshot runs end to end: register → list → login → session → logout.
+- Both languages, 1366px and 390px.
+
+**Build after D and E, and after the final is safe.**
+- Before 27 Dec, stages 1–3 can come first: they cover the midterm-style questions that are also on the final.
+
 ## Done after this plan (2026-11-29): the current design, do not undo
 - **Lessons have 5 steps**, at Nezar's request: Explanation, Deeper Understanding, Key Points, Mistakes & Summary, Recall & Challenge. `STEP_PARTS` in `js/content.js` groups the 8 parts of a lesson; the lesson schema is unchanged. Positions saved under the old 8 steps are mapped (see CLAUDE.md).
 - **Lazy loading** is in place: `js/loader.js` loads the Arabic content and the exam / paper / drills group when needed.
 - **Logical CSS properties** are used for the mirrored rules; code and the always-LTR blocks stay physical on purpose.
 
 ## Order and commits
-A1 → A2 → A3 → A4 → B1 → B2 → B3 → B2b → C1 + drills 1 & 4 → C5 → C3 + drill 2 → C4 + drills 3 & 5 → D → E.
+A1 → A2 → A3 → A4 → B1 → B2 → B3 → B2b → C1 + drills 1 & 4 → C5 → C3 + drill 2 → C4 + drills 3 & 5 → D → E (all done) → F.
 
 One commit per item. Each must pass the CLAUDE.md checks, work at 390px, and work in both languages.
