@@ -131,6 +131,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
       if (!NOPHP) await FINAL.selfTest(out);
       if (typeof PAPER !== 'undefined') await PAPER.selfTest(out);
       if (typeof PAPER !== 'undefined') await PAPER.finalSelfTest(out, NOPHP);
+      if (typeof PAPER !== 'undefined') PAPER.catalogSelfTest(out);
       if (typeof DRILLS !== 'undefined') await DRILLS.selfTest(out, NOPHP);
       if (typeof REVIEW !== 'undefined') REVIEW.selfTest(out);
       return out;
@@ -141,7 +142,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
   if (want('routes')) {
     const ids = await page.evaluate(() => LESSONS.map(l => l.id));
-    const routes = ['home', 'learn', 'practice', 'practice-puzzles', 'practice-short', 'practice-exam', 'practice-challenges', 'practice-playground', 'exam', 'guide', 'today', 'drills', 'php-lab', 'paper', ...(await page.evaluate(() => PAPER.QS.map(q => 'paper-' + q.id))), ...ids.map(i => 'lesson-' + i)];
+    const routes = ['home', 'learn', 'practice', 'practice-puzzles', 'practice-short', 'practice-exam', 'practice-challenges', 'practice-playground', 'exam', 'guide', 'today', 'drills', 'php-lab', 'paper', ...(await page.evaluate(() => PAPER.catalog(() => true, true).flatMap(g => g.items).map(it => 'paper-' + it.id))), ...ids.map(i => 'lesson-' + i)];
     for (const lang of ['en', 'ar']) {
       await page.evaluate(l => { localStorage.setItem('wdl:lang', JSON.stringify(l)); }, lang);
       await page.goto(BASE + '#home'); await page.reload(); await page.waitForFunction(() => typeof LESSONS !== 'undefined'); await page.evaluate(() => LOAD.all()); await page.waitForTimeout(150);
@@ -168,6 +169,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
     /* saved progress from the 8-step lessons (wdl:step, values 0-7) must open the step that now holds that part */
     const id = ids[0];
+    const STEP_COUNT = await page.evaluate(() => STEP_NAMES.length);
     for (let old = 0; old < 8; old++) {
       await page.evaluate(([id, old]) => { localStorage.removeItem('wdl:step5'); localStorage.setItem('wdl:step', JSON.stringify({ [id]: old })); location.hash = 'home'; }, [id, old]);
       await page.waitForTimeout(60);
@@ -177,6 +179,26 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     }
     if (await page.evaluate(() => STEP_PARTS.flat().sort().join() !== '0,1,2,3,4,5,6,7' || STEP_PARTS.length !== STEP_NAMES.length)) fail('STEP_PARTS must show each of the 8 parts once, one entry per step name');
     console.log('old saved steps checked');
+
+    /* a lesson on a phone: menu closed, the 5 steps as a row, the lesson on the first screen, answer options clear of the Back/Next bar */
+    const ph = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    for (const lang of ['en', 'ar']) {
+      await ph.goto(BASE + '#home'); await ph.evaluate(l => { localStorage.clear(); localStorage.setItem('wdl:lang', JSON.stringify(l)); }, lang); await ph.reload();
+      await ph.waitForFunction(() => typeof LESSONS !== 'undefined');
+      await ph.evaluate(id => { location.hash = 'lesson-' + id; }, id); await ph.waitForTimeout(300);
+      const r = await ph.evaluate(() => ({
+        menu: document.querySelector('#lessonSide').getClientRects().length, row: [...document.querySelectorAll('.step-row [data-step]')].filter(b => b.getClientRects().length).length,
+        top: document.querySelector('.step-body').getBoundingClientRect().top / innerHeight, wide: document.documentElement.scrollWidth > innerWidth }));
+      if (r.menu) fail(lang + ' phone lesson: the menu is open at the start');
+      if (r.row !== STEP_COUNT) fail(lang + ' phone lesson: ' + r.row + ' step buttons in the row');
+      if (r.top > 0.6) fail(lang + ' phone lesson: the lesson starts at ' + Math.round(r.top * 100) + '% of the screen');
+      if (r.wide) fail(lang + ' phone lesson: sideways scroll');
+      await ph.evaluate(n => document.querySelector('.step-row [data-step="' + (n - 1) + '"]').click(), STEP_COUNT); await ph.waitForTimeout(200);
+      const hidden = await ph.evaluate(() => [...document.querySelectorAll('.step-body .opt')].filter(o => { o.focus(); const a = o.getBoundingClientRect(), b = document.querySelector('.step-nav').getBoundingClientRect(); return a.bottom > b.top + 1 && a.top < b.bottom; }).length);
+      if (hidden) fail(lang + ' phone lesson: ' + hidden + ' focused answer options under the Back/Next bar');
+    }
+    await ph.close();
+    console.log('phone lesson layout checked');
   }
 
   console.log(fails ? fails + ' FAILURES' : 'ALL OK');

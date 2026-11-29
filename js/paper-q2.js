@@ -149,6 +149,7 @@ ${c.rows.map(r => `      <tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('\n')}
     const hp = page(c);
     return {
       id: c.qid, slot: 'q2', m: 'css', kind: 'web', title: 'Q2 · CSS from a given page', marks: 8, min: 18,
+      scenario: `${c.title} (${{ descendant: 'descendant selector', group: 'grouping', attr: 'attribute selector', first: ':first-child' }[c.r3]}, ${c.stripe} rows, cascade: ${['tie', 'class vs elements', 'two classes'][c.cascade]})`,
       text: `The page below shows ${c.intro}. Its HTML is given; you write the CSS.
 
 **(a)** In your stylesheet, write four rules (4 marks):

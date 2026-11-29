@@ -433,6 +433,8 @@ $user = $stmt->fetch();
       <a href="#practice"><div class="card"><h3>${t('qPracT')}</h3><p class="muted small">${t('qPracD', hasQ)}</p></div></a>
       ${TRACKS.hasModule(T, PUZZLE_MODULE) ? `<a href="#practice-puzzles"><div class="card"><h3>${t('qPuzT')}</h3><p class="muted small">${t('qPuzD')}</p></div></a>` : ''}
       ${hasExam ? `<a href="#practice-exam"><div class="card"><h3>${t('qRandT')}</h3><p class="muted small">${t('qRandD')}</p></div></a>` : ''}
+      <a href="#paper"><div class="card"><h3>${t('qPaperT')}</h3><p class="muted small">${t('qPaperD')}</p></div></a>
+      <a href="#drills"><div class="card"><h3>${t('qDrillT')}</h3><p class="muted small">${t('qDrillD')}</p></div></a>
     </div>
     <div class="section-title"><h2>${t('thePath')}</h2><a href="#guide" class="small">${t('howStudy')}</a></div>
     <div class="path">${S.modules.map(m => `
@@ -459,14 +461,26 @@ $user = $stmt->fetch();
     const td = U.store.get('today', {});
     return { qs: dueQs.concat(mixQs), due: dueQs.length, mix: mixQs.length, setDone: td.day === REVIEW.dayKey() && !!td.set, drill };
   }
+  /* for a student who has not done any lesson or drill yet: lesson 1 and a 3-minute drill ('' for everyone else) */
+  function startHere() {
+    const S = scope(), first = S.lessons[0];
+    if (!first || Object.keys(P.done()).length || U.store.get('drills', []).length) return '';
+    const drill = TRACKS.hasModule(S.T, 'forms') ? '#drill-controls' : '#drills';
+    return `<section class="today-card start-here"><div><h2 style="margin:0 0 4px">${t('startHereH')}</h2><p class="muted" style="margin:0">${t('startHereLead', esc(I18N.lesson(first).title))}</p></div>
+        <div class="row"><a class="btn primary" href="#lesson-${first.id}">${t('start1')}</a><a class="btn" href="${drill}">${t('startHereDrill')}</a></div></section>`;
+  }
   function todayCard() {
     const pl = todayPlan(), st = REVIEW.streak();
-    if (!(pl.due || (!pl.setDone && pl.mix) || pl.drill)) return '';
+    if (!(pl.due || (!pl.setDone && pl.mix) || pl.drill)) {
+      /* a new student (no lesson done, no drill run): a "Start here" line instead of an empty card */
+      return startHere();
+    }
     return `<section class="today-card"><div><h2 style="margin:0 0 4px">${t('todayH')}</h2><p class="muted" style="margin:0">${t('todayCardLead', pl.due, pl.setDone ? 0 : pl.mix)}</p></div>
       <div class="row"><span class="chip ${st.n ? 'done' : ''}">${t('streakN', st.n)}</span><a class="btn primary" href="#today">${t('todayStart')}</a></div></section>`;
   }
   function viewToday() {
-    const pl = todayPlan(), st = REVIEW.streak();
+    const pl = todayPlan(), st = REVIEW.streak(), fresh = startHere();
+    if (fresh && !pl.qs.length && !pl.drill) { app.innerHTML = `<h1>${t('todayH')}</h1><p class="muted" style="max-width:70ch">${t('todayLead')}</p>${fresh}`; return; }   /* a new student: nothing to review yet */
     app.innerHTML = `<h1>${t('todayH')}</h1><p class="muted" style="max-width:70ch">${t('todayLead')}</p>
       <div class="row" style="margin-bottom:14px"><span class="chip ${st.n ? 'done' : ''}">${t('streakN', st.n)}</span>${st.best > 1 ? `<span class="chip">${t('streakBest', st.best)}</span>` : ''}</div>
       <h2>${t('todayReview')}</h2><p class="muted small">${t('todayCounts', pl.due, pl.mix)}</p><div id="tqz"></div>
@@ -506,6 +520,8 @@ $user = $stmt->fetch();
       <div class="lesson-list">${S.of(m.id).map((l, i) => `<a class="lesson-link" href="#lesson-${l.id}"><span class="t">${i + 1}. ${esc(I18N.lesson(l).title)}</span><span class="row">${d[l.id] ? '<span class="chip done">' + t('quizDone') + '</span>' : ''}${c[l.id] ? '<span class="chip done">' + t('chalDone') + '</span>' : ''}</span></a>`).join('')}</div></div>`).join('');
   }
 
+  /* "← Previous lesson": the arrow always shows, the words only on wide screens (.lj-txt) */
+  const jumpLabel = s => s.replace(/([^←→]+)/, m => m.trim() ? `<span class="lj-txt">${esc(m.trim())}</span>` : m);
   function viewLesson(id) {
     const L0 = LESSONS.find(l => l.id === id);
     if (!L0) return viewLearn();
@@ -528,10 +544,10 @@ $user = $stmt->fetch();
     app.innerHTML = `<div class="lesson-top">
         <div class="crumbs"><a href="#learn">${t('lessonsH')}</a> / ${esc(m.num + ' ' + I18N.modTitle(m))} <span class="muted">· ${t('lessonOf', idx + 1, list.length)}</span></div>
         <div class="row lesson-jump">
-          ${prevL ? `<a class="btn small" href="#lesson-${prevL.id}" title="${esc(I18N.lesson(prevL).title)}">${t('prevLesson')}</a>` : ''}
+          ${prevL ? `<a class="btn small" href="#lesson-${prevL.id}" title="${esc(I18N.lesson(prevL).title)}" aria-label="${esc(t('prevLesson').replace(/[←→]/g, '').trim())}">${jumpLabel(t('prevLesson'))}</a>` : ''}
           <label for="jump" class="sr-only">${t('jump')}</label>
           <select id="jump" aria-label="${t('jump')}">${S.modules.map(mm => `<optgroup label="${mm.num} · ${esc(I18N.modTitle(mm))} (${mm.ch})">${S.of(mm.id).map(l => `<option value="${l.id}" ${l.id === id ? 'selected' : ''}>${list.indexOf(l) + 1}. ${esc(I18N.lesson(l).title)}</option>`).join('')}</optgroup>`).join('')}</select>
-          ${nextL ? `<a class="btn small" href="#lesson-${nextL.id}" title="${esc(I18N.lesson(nextL).title)}">${t('nextLessonBtn')}</a>` : ''}
+          ${nextL ? `<a class="btn small" href="#lesson-${nextL.id}" title="${esc(I18N.lesson(nextL).title)}" aria-label="${esc(t('nextLessonBtn').replace(/[←→]/g, '').trim())}">${jumpLabel(t('nextLessonBtn'))}</a>` : ''}
         </div>
       </div>
       ${outside ? `<div class="note scope-note">${t('notInTrack', esc(trackName(T)), owner ? esc(trackName(owner)) : '')}${owner ? ` <button class="btn small" type="button" id="scopeSwitch">${t('switchTo', esc(trackName(owner)))}</button>` : ''}</div>` : ''}
@@ -540,7 +556,7 @@ $user = $stmt->fetch();
       <div class="lesson-wrap ${U.store.get('sideHidden', false) ? 'side-hidden' : ''}" style="--side-w:${U.store.get('sideW', 228)}px"><button class="side-rail" id="sideOpen" type="button" title="${t('showMenu')}" aria-label="${t('showMenu')}" aria-controls="lessonSide"><span aria-hidden="true">☰</span><span class="rail-text">${t('menu')}</span></button><aside class="lesson-side" id="lessonSide"><div class="side-head"><span>☰ ${t('menu')}</span><button class="btn small" id="sideClose" type="button" title="${t('hideMenu')}" aria-label="${t('hideMenu')}" aria-controls="lessonSide">${I18N.isAr() ? '»' : '«'} ${t('hideShort')}</button></div><div class="side-resize" id="sideResize" role="separator" aria-orientation="vertical" aria-label="${t('resizeMenu')}" tabindex="0" title="${t('resizeMenu')}"></div><div class="side-label">${t('thisLesson')}</div><ol class="steps">${STEP_NAMES.map((n, i) => `<li><button type="button" data-step="${i}">${I18N.stepName(i)}</button></li>`).join('')}</ol>
         <div class="side-label" style="margin-top:18px">${t('allChapters')}</div><nav class="course-map" aria-label="${t('allChapters')}">${courseMap}</nav>
         <p class="small muted kbd-hint">${t('keysHint')}</p></aside>
-      <section><div class="progress-dots">${STEP_NAMES.map(() => '<span></span>').join('')}</div><div class="step-label"></div><div class="step-body"></div>
+      <section><div class="step-row" role="group" aria-label="${t('thisLesson')}">${STEP_NAMES.map((n, i) => `<button type="button" data-step="${i}" title="${esc(I18N.stepName(i))}" aria-label="${esc(t('stepOf', i + 1, I18N.stepName(i)))}">${i + 1}</button>`).join('')}</div><div class="progress-dots">${STEP_NAMES.map(() => '<span></span>').join('')}</div><div class="step-label"></div><div class="step-body"></div>
       <div class="step-nav"><button class="btn" data-go="-1" type="button">${t('back')}</button><button class="btn primary" data-go="1" type="button">${t('next')}</button></div></section></div>`;
     const body = $('.step-body'), label = $('.step-label');
     const render = () => {
@@ -589,10 +605,15 @@ $user = $stmt->fetch();
     $('#jump').addEventListener('change', e => { location.hash = 'lesson-' + e.target.value; });
     if ($('#scopeSwitch')) $('#scopeSwitch').addEventListener('click', () => setTrack(owner.id));
     const wrapEl = $('.lesson-wrap');
-    const setHidden = hid => { wrapEl.classList.toggle('side-hidden', hid); U.store.set('sideHidden', hid); $('#sideOpen').setAttribute('aria-expanded', String(!hid)); $('#sideClose').setAttribute('aria-expanded', String(!hid)); };
+    /* wide screens: the menu is a sidebar, hidden or shown as the student left it (saved). Under 960px it is a drawer above the
+       lesson that starts closed every time (class m-open, not saved); the 5 steps are then a row of buttons at the top of the lesson */
+    const narrow = () => matchMedia('(max-width: 960px)').matches;
+    const expanded = () => narrow() ? wrapEl.classList.contains('m-open') : !wrapEl.classList.contains('side-hidden');
+    const paintMenu = () => { $('#sideOpen').setAttribute('aria-expanded', String(expanded())); $('#sideClose').setAttribute('aria-expanded', String(expanded())); };
+    const setHidden = hid => { if (narrow()) wrapEl.classList.toggle('m-open', !hid); else { wrapEl.classList.toggle('side-hidden', hid); U.store.set('sideHidden', hid); } paintMenu(); };
     $('#sideClose').addEventListener('click', () => { setHidden(true); $('#sideOpen').focus(); });
     $('#sideOpen').addEventListener('click', () => { setHidden(false); $('#sideClose').focus(); });
-    setHidden(wrapEl.classList.contains('side-hidden'));
+    paintMenu();
     /* drag (or arrow keys) to resize the menu */
     const handle = $('#sideResize');
     const setW = w => { w = Math.max(180, Math.min(460, Math.round(w))); wrapEl.style.setProperty('--side-w', w + 'px'); U.store.set('sideW', w); };
@@ -827,16 +848,16 @@ $user = $stmt->fetch();
   }
 
   /* ----- Paper Mode (js/paper.js): write on paper, then self-grade with the rubric ----- */
-  const paperQs = () => PAPER.QS.filter(q => TRACKS.hasModule(track(), q.m));
   const skillName = s => s.replace(/-/g, ' ');
   /* a paper question: a PAPER.QS entry, or "lesson-<id>" = that lesson's coding challenge on paper (B3) */
   const paperQ = id => {
     if (id.startsWith('drill-')) { const dr = DRILLS.byId(id.slice(6)); return dr ? dr.make() : null; }
+    if (id.startsWith('final-')) return PAPER.finalQ(id);
     if (!id.startsWith('lesson-')) return PAPER.QS.find(x => x.id === id);
     const L = LESSONS.find(l => l.id === id.slice(7));
     return L && L.challenge ? PAPER.fromLesson(L) : null;
   };
-  const paperTitle = id => { const q = id.startsWith('lesson-') ? { title: (LESSONS.find(l => l.id === id.slice(7)) || {}).title || id } : PAPER.QS.find(y => y.id === id); return q ? q.title : id; };
+  const paperTitle = id => id.startsWith('lesson-') ? (LESSONS.find(l => l.id === id.slice(7)) || {}).title || id : PAPER.labelOf(id) || id;
   function paperHistory(rows) {
     if (!rows.length) return '';
     return `<h2 style="margin-top:30px">${t('paperHist')}</h2><table class="history"><thead><tr><th>${t('thDate')}</th><th>${t('paperQ')}</th><th>${t('thTotal')}</th><th>${t('paperLost')}</th></tr></thead><tbody>${rows.slice(-10).reverse().map(x => {
@@ -844,11 +865,12 @@ $user = $stmt->fetch();
     }).join('')}</tbody></table>`;
   }
   function viewPaper() {
-    const host = practiceShell('paper'), qs = paperQs(), hist = U.store.get('papers', []);
-    host.innerHTML = `<p class="muted" style="max-width:70ch">${t('paperLead')}</p>` + (qs.length ? `<div class="lesson-list">${qs.map(q => {
-      const mine = hist.filter(x => x.id === q.id), best = mine.length ? Math.max(...mine.map(x => x.got)) : null;
-      return `<a class="lesson-link" href="#paper-${q.id}"><span class="t">${esc(q.title)}</span><span class="row" style="gap:6px"><span class="chip">${t('paperMarks', q.marks)} · ${q.min} ${t('min')}</span>${best === null ? '' : `<span class="chip done">${t('paperBest')} ${best}/${q.marks}</span>`}</span></a>`;
-    }).join('')}</div>` : `<div class="note">${t('paperNone')}</div>`) + paperHistory(hist);
+    const host = practiceShell('paper'), T = track(), hist = U.store.get('papers', []);
+    const groups = PAPER.catalog(q => TRACKS.hasModule(T, q.m), TRACKS.hasExam(T, 'finalpaper')), num = x => Math.round(x * 10) / 10;
+    host.innerHTML = `<p class="muted" style="max-width:70ch">${t('paperLead')}</p>` + (groups.length ? groups.map(g => `<h2 class="paper-group">${esc(g.label)}</h2><div class="lesson-list">${g.items.map(it => {
+      const mine = hist.filter(x => x.id === it.id), best = mine.length ? Math.max(...mine.map(x => x.got)) : null;
+      return `<a class="lesson-link" href="#paper-${it.id}"><span class="t">${esc(it.label)}</span><span class="row" style="gap:6px"><span class="chip">${t('paperMarks', it.marks)} · ${it.min} ${t('min')}</span>${best === null ? `<span class="chip">${t('paperNotTried')}</span>` : `<span class="chip done">${t('paperBest')} ${num(best)}/${it.marks}</span>`}</span></a>`;
+    }).join('')}</div>`).join('') : `<div class="note">${t('paperNone')}</div>`) + paperHistory(hist);
   }
   function paperSheet(q, quiet) {
     const pic = q.picture ? `<figure class="paper-pic"><iframe title="Picture" tabindex="-1" inert sandbox="" style="height:${q.picture.height || 360}px" srcdoc="${esc('<!DOCTYPE html><html><head><meta charset="UTF-8"><style>' + (q.picture.css || '') + '</style></head><body>' + q.picture.html + '</body></html>')}"></iframe><figcaption>Picture</figcaption></figure>` : '';
@@ -857,7 +879,7 @@ $user = $stmt->fetch();
       <header class="paper-head"><span>ITCS333</span><strong>${esc(q.title)}</strong><span>[${q.marks} marks]</span></header>
       <div class="paper-text">${md(q.text)}</div>${pic}
       ${[].concat(q.given || []).length ? `<div class="paper-box"><div class="s-title">Given</div>${[].concat(q.given).map(g => U.codeBlock(g.lang, g.code)).join('')}</div>` : ''}
-      ${q.ref ? `<aside class="paper-box paper-ref"><div class="s-title">Reference</div><ul>${q.ref.map(r => `<li>${strip(r)}</li>`).join('')}</ul></aside>` : ''}
+      ${q.ref && q.ref.length ? `<aside class="paper-box paper-ref"><div class="s-title">Reference</div><ul>${q.ref.map(r => `<li>${strip(r)}</li>`).join('')}</ul></aside>` : ''}
       <div class="write-space" style="--lines:${Math.max(12, q.marks * 3)}" aria-hidden="true"></div>
     </article>`;
   }

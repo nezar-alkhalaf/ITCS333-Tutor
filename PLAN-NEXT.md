@@ -2,6 +2,8 @@
 
 Read `CLAUDE.md` first. This plan replaces the "next steps" in `PLAN-FINAL.md` (steps 0–10 there are done).
 
+**Status (2026-11-29):** phases A–E are all done and merged. See "Done after this plan" at the end for the later changes (5-step lessons, lazy loading, logical CSS).
+
 **Final exam:** Sunday 27 Dec 2026, 08:30, handwritten on paper.
 
 ## Why
@@ -215,10 +217,10 @@ All drill answers must be run once to confirm them.
   - Touch targets of at least 40px.
 - **Dark mode check:** editor, preview, console, success and error colours, and the new Paper Mode page.
 
-## Not now (after the final)
-- Done (2026-11-29): lessons in 5 steps (`STEP_PARTS` in `js/content.js`; old saved positions are mapped).
-- Done (2026-11-29): lazy-loading (`js/loader.js`: the Arabic content and the exam / paper / drills group).
-- Done (2026-11-29): logical properties for the mirrored rules (code and LTR-only blocks stay physical).
+## Done after this plan (2026-11-29): the current design, do not undo
+- **Lessons have 5 steps**, at Nezar's request: Explanation, Deeper Understanding, Key Points, Mistakes & Summary, Recall & Challenge. `STEP_PARTS` in `js/content.js` groups the 8 parts of a lesson; the lesson schema is unchanged. Positions saved under the old 8 steps are mapped (see CLAUDE.md).
+- **Lazy loading** is in place: `js/loader.js` loads the Arabic content and the exam / paper / drills group when needed.
+- **Logical CSS properties** are used for the mirrored rules; code and the always-LTR blocks stay physical on purpose.
 
 ## Order and commits
 A1 → A2 → A3 → A4 → B1 → B2 → B3 → B2b → C1 + drills 1 & 4 → C5 → C3 + drill 2 → C4 + drills 3 & 5 → D → E.
