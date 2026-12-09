@@ -375,7 +375,7 @@ tbody tr:hover {
      (ids "final-<part>-<scenario>") and Q7 the short-answer pairs of its pool (ids "final-short-<id>+<id>"). */
   const GROUPS = [['q1', 'Q1 · HTML form'], ['q2', 'Q2 · CSS'], ['q3', 'Q3 · JavaScript'], ['q4', 'Q4 · PHP forms and arrays'], ['q5', 'Q5 · PDO'], ['q6', 'Q6 · State'], ['q7', 'Q7 · Short answers']];
   const FINAL_SLOT = { q1: 'q4', q2: 'q5', q3: 'q6' };
-  const SHORT_TOPIC = { 'sa-cookies-sessions': 'cookies vs sessions', 'sa-getpost': 'GET vs POST', 'sa-xss': 'XSS', 'sa-sqli': 'SQL injection', 'sa-hijack-vs-sqli': 'session hijacking vs SQL injection', 'sa-transactions': 'transactions', 'sa-ajax': 'AJAX', 'sa-http': 'HTTP', 'sa-passwords': 'storing passwords', 'sa-https': 'HTTPS' };
+  const SHORT_TOPIC = { 'sa-cookies-sessions': 'cookies vs sessions', 'sa-getpost': 'GET vs POST', 'sa-xss': 'XSS', 'sa-sqli': 'SQL injection', 'sa-hijack-vs-sqli': 'session hijacking vs SQL injection', 'sa-transactions': 'transactions', 'sa-ajax': 'AJAX', 'sa-http': 'HTTP', 'sa-stateless': 'stateless HTTP and keeping state', 'sa-passwords': 'storing passwords', 'sa-https': 'HTTPS' };
   const shortPairs = () => { const p = FINAL.shortPool, out = []; for (let i = 0; i + 1 < p.length; i += 2) out.push([p[i], p[i + 1]]); return out; };
   const shortPart = () => FINAL.PARTS.find(p => p.kind === 'short');
   /* inTrack(q) filters the slot questions; withFinal adds Q4-Q7 */
