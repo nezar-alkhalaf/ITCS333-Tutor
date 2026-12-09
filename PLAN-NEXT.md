@@ -31,9 +31,11 @@ Read `CLAUDE.md` first. This plan replaces the "next steps" in `PLAN-FINAL.md` (
 4. **Three external reviews** found content errors, over-lenient challenge checks and a few CSS bugs.
    - All three agree on two gaps: **independent, no-hint practice** and **cumulative review**.
 
-## Scope (confirmed by Nezar, 2026-11-28)
-- **The final covers the whole course:** HTML, CSS, JS (incl. APIs/async), PHP, MySQL/PDO, cookies & sessions, security, and how the web works.
-- `js/tracks.js` already says this, so change nothing there.
+## Scope (the instructor's announcement, 2026-12-09)
+- **The final covers slides Ch 3–5, 7–10, 12 and 14–16:** HTML, CSS, JS (incl. APIs/async), PHP, MySQL/PDO, cookies & sessions and security.
+- **It also asks about the course project and assignments 1–6.**
+- **Not in the final:** how the web works (Ch 1–2, module `web`) and the bonus lessons (Node.js, React, Laravel). They stay under the Full course track.
+- `js/tracks.js` already says this (final track), so change nothing there.
 - **It is in the same *style* as the 2026-27 midterm:**
   - handwritten;
   - questions built from a given page, picture or scenario;

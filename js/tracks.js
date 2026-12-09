@@ -26,10 +26,11 @@ const TRACKS = {
     { id: 'final',
       label: { en: 'Final', ar: 'الفاينل' },
       examDate: '2026-12-27T08:30+03:00',
-      /* cumulative (confirmed 2026-11-15): the midterm modules are included */
-      scopeNote: { en: 'everything: HTML, CSS, JS, plus APIs and async JS, PHP, databases with PDO, state, security, how the web works', ar: 'كل شي: HTML و CSS و JS، وفوقها الـ APIs والـ async JS، و PHP، وقواعد البيانات بـ PDO، والـ state، والـ security، وشلون يشتغل الـ web' },
-      chapters: { en: 'chapters 1 to 5, 7 to 10, 12 and 14 to 16', ar: 'الفصول 1 لين 5، و 7 لين 10، و 12، و 14 لين 16' },
-      modules: ['web', 'html', 'forms', 'css', 'layout', 'js', 'dom', 'events', 'async', 'php', 'db', 'state', 'security', 'bonus'],
+      /* the instructor's final-exam scope (announced 2026-12-09): slides Ch 3-5, 7-10, 12, 14-16, plus the course project and assignments 1-6.
+         Ch 1-2 ('web') and the bonus lessons are not in the final; they stay under the Full course. */
+      scopeNote: { en: 'HTML, CSS, JS (incl. APIs and async), PHP, databases with PDO, state and security, plus questions on your course project and assignments 1–6', ar: 'HTML و CSS و JS (مع الـ APIs والـ async)، و PHP، وقواعد البيانات بـ PDO، والـ state، والـ security، وفوقها أسئلة على الـ course project والـ assignments من 1 لين 6' },
+      chapters: { en: 'chapters 3 to 5, 7 to 10, 12 and 14 to 16', ar: 'الفصول 3 لين 5، و 7 لين 10، و 12، و 14 لين 16' },
+      modules: ['html', 'forms', 'css', 'layout', 'js', 'dom', 'events', 'async', 'php', 'db', 'state', 'security'],
       exams: ['finalpaper', 'final', 'real', 'midterm'] },
     { id: 'all',
       label: { en: 'Full course', ar: 'المادة كاملة' },

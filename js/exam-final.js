@@ -295,7 +295,7 @@ if (!isset($_SESSION["marks"]) || count($_SESSION["marks"]) == 0) {
   ];
 
   /* ================= Q4: short answers ================= */
-  const Q4_POOL = ['sa-cookies-sessions', 'sa-getpost', 'sa-xss', 'sa-sqli', 'sa-hijack-vs-sqli', 'sa-transactions', 'sa-ajax', 'sa-http', 'sa-passwords', 'sa-https'];
+  const Q4_POOL = ['sa-cookies-sessions', 'sa-getpost', 'sa-xss', 'sa-sqli', 'sa-hijack-vs-sqli', 'sa-transactions', 'sa-ajax', 'sa-stateless', 'sa-passwords', 'sa-https'];
 
   const PARTS = [
     /* a scenario may bring its own spec / starter / model / checks / requests (see js/exam-final2.js); the others are the array + regex kind */
