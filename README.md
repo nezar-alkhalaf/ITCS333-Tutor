@@ -10,7 +10,7 @@ You learn by writing code. Every lesson has a live editor, and every challenge i
 - **62 lessons in 14 modules**, each in 5 steps: Big Picture + Simple Explanation (with an optional "simpler explanation"), Deeper Understanding, Important Points + Exam Focus, Common Mistakes + Mini Summary, and Active Recall + the coding challenge.
 - **Study tracks:** Midterm, Final (cumulative) or Full course. The switch at the top filters lessons, questions, challenges and mock exams. The scope lives in one file, `js/tracks.js`.
 - **Midterm part:** HTML, CSS and JavaScript up to events (Ch 3, 4, 5, 7, 8 and 9).
-- **Final part:** how the web works (Ch 1–2), APIs and async JavaScript (Ch 10), PHP (Ch 12), databases with PDO (Ch 14), cookies and sessions (Ch 15) and security (Ch 16), plus bonus lessons on Node.js, React and Laravel.
+- **Final part:** APIs and async JavaScript (Ch 10), PHP (Ch 12), databases with PDO (Ch 14), cookies and sessions (Ch 15) and security (Ch 16), on top of the midterm chapters, plus questions on the course project and assignments 1–6. How the web works (Ch 1–2) and the bonus lessons on Node.js, React and Laravel are not in the final; they stay under the Full course track.
 - **Real PHP in the browser:** PHP 8.4 with PDO runs inside the page (lazy-loaded). Labs send fake requests with GET/POST data, cookies, sessions, the visitor's IP and file uploads; the exam's `new PDO("mysql:...")` works against a practice database.
 - **Coding challenges** checked automatically, with hints, an "add this line" helper and model answers.
 - **Practice:**
