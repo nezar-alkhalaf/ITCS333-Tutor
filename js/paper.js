@@ -1,6 +1,6 @@
 /* Paper Mode (#paper): exam questions shown like the printed paper, written by hand, then self-graded with a rubric.
    PAPER.QS: one entry per question.
-   { id, slot ('q1' | 'q2' | 'q3': the real-format mock takes one question per slot), m (module, for the track filter),
+   { id, slot ('q1' | 'q2' | 'q3': the real-format mock takes one question per slot; 'fetch': the #paper list only, see js/paper-fetch.js), m (module, for the track filter),
      kind ('web'), title, marks, min (suggested minutes),
      text (markdown, English like the real paper), picture?: { html, css, height } (drawn, not editable),
      given?: { lang, code }, ref?: [markdown], tabs (for "Type it to check"), starter: { html?, css?, js? },
@@ -260,7 +260,7 @@ tbody tr:hover {
   async function selfTest(out) {
     const f = U.hiddenFrame();
     ['q1', 'q2', 'q3'].forEach(sl => { if (!QS.some(q => q.slot === sl)) out.push('paper: no question for slot ' + sl); });
-    const SLOT_MARKS = { q1: 8, q2: 8, q3: 9 };   /* the real format: 8 + 8 + 9 = 25, whichever variant a slot picks */
+    const SLOT_MARKS = { q1: 8, q2: 8, q3: 9, fetch: 8 };   /* the real format: 8 + 8 + 9 = 25, whichever variant a slot picks */
     QS.filter(q => q.slot).forEach(q => { if (q.marks !== SLOT_MARKS[q.slot]) out.push('paper ' + q.id + ': slot ' + q.slot + ' is worth ' + SLOT_MARKS[q.slot] + ' marks, not ' + q.marks); });
     for (const q of QS) {
       const sum = q.rubric.reduce((a, r) => a + r.pts, 0);
@@ -371,9 +371,9 @@ tbody tr:hover {
   }
 
   /* ---------- the #paper list: every question, grouped by its place on the paper ----------
-     Q1-Q3 are the slot questions above; on a track with the paper-format final, Q4-Q6 are the PHP scenarios of js/exam-final.js
+     Q1-Q3 are the slot questions above, then the fetch questions of js/paper-fetch.js (module async); on a track with the paper-format final, Q4-Q6 are the PHP scenarios of js/exam-final.js
      (ids "final-<part>-<scenario>") and Q7 the short-answer pairs of its pool (ids "final-short-<id>+<id>"). */
-  const GROUPS = [['q1', 'Q1 · HTML form'], ['q2', 'Q2 · CSS'], ['q3', 'Q3 · JavaScript'], ['q4', 'Q4 · PHP forms and arrays'], ['q5', 'Q5 · PDO'], ['q6', 'Q6 · State'], ['q7', 'Q7 · Short answers']];
+  const GROUPS = [['q1', 'Q1 · HTML form'], ['q2', 'Q2 · CSS'], ['q3', 'Q3 · JavaScript'], ['fetch', 'Fetch · fill the page from an API'], ['q4', 'Q4 · PHP forms and arrays'], ['q5', 'Q5 · PDO'], ['q6', 'Q6 · State'], ['q7', 'Q7 · Short answers']];
   const FINAL_SLOT = { q1: 'q4', q2: 'q5', q3: 'q6' };
   const SHORT_TOPIC = { 'sa-cookies-sessions': 'cookies vs sessions', 'sa-getpost': 'GET vs POST', 'sa-xss': 'XSS', 'sa-sqli': 'SQL injection', 'sa-hijack-vs-sqli': 'session hijacking vs SQL injection', 'sa-transactions': 'transactions', 'sa-ajax': 'AJAX', 'sa-http': 'HTTP', 'sa-stateless': 'stateless HTTP and keeping state', 'sa-passwords': 'storing passwords', 'sa-https': 'HTTPS' };
   const shortPairs = () => { const p = FINAL.shortPool, out = []; for (let i = 0; i + 1 < p.length; i += 2) out.push([p[i], p[i + 1]]); return out; };

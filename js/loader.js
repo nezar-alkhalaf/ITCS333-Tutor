@@ -7,7 +7,7 @@
 const LOAD = (() => {
   const G = {
     ar: ['content-ar', 'content-ar2', 'content-ar3', 'content-ar4', 'content-ar5', 'content-ar6', 'content-ar7', 'content-ar8', 'content-ar9', 'content-ar10', 'content-ar11'],
-    exam: ['shortanswers', 'exam', 'exam-final', 'exam-final2', 'paper', 'paper-q1', 'paper-q2', 'paper-q3', 'drills', 'drills2']
+    exam: ['shortanswers', 'exam', 'exam-final', 'exam-final2', 'paper', 'paper-q1', 'paper-q2', 'paper-q3', 'drills', 'drills2', 'paper-fetch']
   };
   const files = g => G[g].map(f => 'js/' + f + '.js');
   const state = {}, done = {};
